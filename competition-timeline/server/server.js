@@ -484,6 +484,24 @@ const server = http.createServer(async (req, res) => {
   const url = rawUrl.split('?')[0];      // 路由只比对路径，查询串单独解析
   const method = req.method;
 
+  // 后台服务的安全响应头。这里比主站更严：
+  //  - X-Frame-Options: DENY  管理后台绝不允许被任何页面 iframe 嵌套（防点击劫持）
+  //  - 其余同主站：nosniff / Referrer-Policy / Permissions-Policy / CSP(只报告)
+  if (!res.getHeader('X-Frame-Options')) res.setHeader('X-Frame-Options', 'DENY')
+  if (!res.getHeader('X-Content-Type-Options')) res.setHeader('X-Content-Type-Options', 'nosniff')
+  if (!res.getHeader('Referrer-Policy')) res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  if (!res.getHeader('Permissions-Policy')) {
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+  }
+  if (!res.getHeader('Content-Security-Policy-Report-Only')) {
+    res.setHeader(
+      'Content-Security-Policy-Report-Only',
+      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; " +
+      "script-src 'self'; font-src 'self'; connect-src 'self'; " +
+      "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    )
+  }
+
   if (method === 'OPTIONS') return send(res, 204, '');
 
   /* -------- 健康检查 -------- */

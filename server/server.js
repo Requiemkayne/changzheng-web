@@ -70,7 +70,11 @@ const STATIC_EXT = new Set([
 
 function json(res, status, obj) {
   const body = JSON.stringify(obj)
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
+  // 接口响应一律不缓存：里面可能含会话相关数据，被浏览器/代理缓存会串号
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  })
   res.end(body)
 }
 
@@ -173,8 +177,16 @@ function readBody(req) {
     const chunks = []
     req.on('data', c => {
       size += c.length
-      if (size > MAX_BODY) { reject(new Error('请求体过大')); req.destroy() }
-      else chunks.push(c)
+      if (size > MAX_BODY) {
+        // 不要直接 destroy：客户端只会看到「连接被重置」（HTTP 0），前端没法提示。
+        // 标记超限并停止累积，让上层回一个可读的 413。
+        const e = new Error('请求体过大')
+        e.code = 'BODY_TOO_LARGE'
+        reject(e)
+        req.resume() // 读完剩余数据丢弃，保证响应能发出去
+      } else {
+        chunks.push(c)
+      }
     })
     req.on('end', () => {
       if (!chunks.length) return resolve({})
@@ -850,6 +862,25 @@ function startServer(port) {
   const server = http.createServer(async (req, res) => {
     const u = url.parse(req.url, true)
     const t0 = Date.now()
+
+    // 全站安全响应头（常规体检项）：
+    //  - nosniff            阻止浏览器猜测内容类型后执行
+    //  - X-Frame-Options    禁止被别的站点 iframe 嵌套
+    //  - Referrer-Policy    跨站时不外泄完整 URL（URL 里可能带 demo 等参数）
+    //  - Permissions-Policy 关掉本站用不到的摄像头/麦克风/定位/支付
+    //  - CSP(Report-Only)   先只报告不拦截：页面有内联样式与 data/blob 资源，
+    //                       直接强制有白屏风险，观察一段时间再收紧
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()')
+    res.setHeader(
+      'Content-Security-Policy-Report-Only',
+      "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; " +
+      "style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; " +
+      "connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+    )
+
     // 访问日志（排障用）：方法 路径 状态码 耗时
     res.on('finish', () => {
       console.log('[' + new Date().toISOString() + '] ' + req.method + ' ' + u.pathname +
@@ -884,7 +915,12 @@ function startServer(port) {
       }
     } catch (e) {
       console.error('请求处理异常:', e)
-      try { fail(res, 500, 'SERVER_ERROR', '服务器内部错误') } catch (_) { /* 连接已断 */ }
+      // 请求体超限是客户端问题，回 413 让前端能给出可读提示（不是 500）
+      const tooLarge = e && e.code === 'BODY_TOO_LARGE'
+      try {
+        if (tooLarge) fail(res, 413, 'BODY_TOO_LARGE', '请求内容过大')
+        else fail(res, 500, 'SERVER_ERROR', '服务器内部错误')
+      } catch (_) { /* 连接已断 */ }
     }
   })
 
