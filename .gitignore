@@ -37,3 +37,10 @@ run-v4.cmd
 同步GitHub.bat
 服务器一键部署.bat
 外网地址.txt
+
+# 服务器更新用的本地脚本（一次性工具，不入库）
+更新服务器*.cmd
+v7-extract-only.cmd
+v8-finish.cmd
+extract.ps1
+extract2.ps1
