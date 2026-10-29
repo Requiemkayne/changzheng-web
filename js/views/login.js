@@ -36,7 +36,7 @@
                 '<div class="auth-tab" data-mode="register">注册</div>' +
               '</div>' +
               '<form id="auth-form">' +
-                '<input class="form-input" id="auth-username" maxlength="12" inputmode="numeric" placeholder="学号（8-12 位数字）" autocomplete="username">' +
+                '<input class="form-input" id="auth-username" maxlength="10" inputmode="numeric" placeholder="学号（10 位数字）" autocomplete="username">' +
                 '<input class="form-input" id="auth-password" type="password" maxlength="64" placeholder="密码（6-64 位）" autocomplete="current-password">' +
                 '<input class="form-input" id="auth-nickname" maxlength="20" placeholder="昵称（选填，默认同用户名）" style="display:none">' +
                 '<div class="form-error" id="auth-error"></div>' +
@@ -106,7 +106,7 @@
           // 否则学生会在面板里乱点，最后提交时才发现学号没填。
           const usernameInput = rootEl.querySelector('#auth-username')
           const u = usernameInput ? usernameInput.value.trim() : ''
-          if (!/^\d{8,12}$/.test(u)) {
+          if (!/^\d{10}$/.test(u)) {
             if (errorEl) {
               errorEl.style.color = ''
               errorEl.textContent = '请先在上方「学号」里填写你的学号，再点忘记密码'
@@ -136,7 +136,7 @@
           const username = rootEl.querySelector('#auth-username').value.trim()
           const noteInput = rootEl.querySelector('#forgot-note')
           const note = noteInput ? noteInput.value.trim() : ''
-          if (!/^\d{8,12}$/.test(username)) {
+          if (!/^\d{10}$/.test(username)) {
             if (forgotError) forgotError.textContent = '请先在上方填写 8 位学号'
             return
           }

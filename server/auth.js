@@ -20,9 +20,8 @@ const LOCK_MS = 10 * 60 * 1000
 const FAIL_TTL = 15 * 60 * 1000
 const SWEEP_MS = 60 * 1000
 
-// 账号 = 学号（纯数字）。真实学号是 10 位（年级+班级+序号，如 2402180313），
-// 早期按 8 位测试号定的规则太窄，改为 8-12 位以同时容纳两者。
-const USERNAME_RE = /^\d{8,12}$/
+// 账号 = 学号（纯数字，严格 10 位：年级4+班级2+序号4，如 2402180313）
+const USERNAME_RE = /^\d{10}$/
 
 /* ---------- 密码（异步 scrypt，不阻塞事件循环） ---------- */
 
@@ -135,7 +134,7 @@ async function register(db, username, password, nickname) {
   username = String(username || '').trim()
   nickname = String(nickname || '').trim().slice(0, 20) || username
   if (!USERNAME_RE.test(username)) {
-    return { ok: false, status: 400, error: 'INVALID_USERNAME', message: '账号必须是 8-12 位数字学号' }
+    return { ok: false, status: 400, error: 'INVALID_USERNAME', message: '账号必须是 10 位数字学号' }
   }
   if (typeof password !== 'string' || password.length < 6 || password.length > 64) {
     return { ok: false, status: 400, error: 'INVALID_PASSWORD', message: '密码需 6-64 位' }
@@ -205,7 +204,7 @@ function getUserByToken(db, token) {
  */
 async function resetPassword(db, username, newPassword) {
   if (!USERNAME_RE.test(String(username || ''))) {
-    return { ok: false, status: 400, error: 'INVALID_USERNAME', message: '账号必须是 8-12 位数字学号' }
+    return { ok: false, status: 400, error: 'INVALID_USERNAME', message: '账号必须是 10 位数字学号' }
   }
   if (typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 64) {
     return { ok: false, status: 400, error: 'INVALID_PASSWORD', message: '密码需 6-64 位' }

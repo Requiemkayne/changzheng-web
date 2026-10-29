@@ -270,8 +270,8 @@ async function handleApi(db, req, res, pathname, query) {
     }
     const b = await readBody(req)
     const username = String(b.username || '').trim()
-    if (!/^\d{8,12}$/.test(username)) {
-      return fail(res, 400, 'INVALID_USERNAME', '账号必须是 8-12 位数字学号')
+    if (!/^\d{10}$/.test(username)) {
+      return fail(res, 400, 'INVALID_USERNAME', '账号必须是 10 位数字学号')
     }
     const exists = db.prepare('SELECT id FROM users WHERE username = ?').get(username)
     if (!exists) {

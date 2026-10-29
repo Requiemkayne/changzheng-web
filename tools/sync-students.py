@@ -104,7 +104,7 @@ def load_rows(xlsx):
 
 
 def valid_no(no):
-    return no.isdigit() and 8 <= len(no) <= 12
+    return no.isdigit() and len(no) == 10
 
 
 def main():

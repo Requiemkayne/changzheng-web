@@ -203,13 +203,16 @@
     const settingsEntry = rootEl.querySelector('#settings-entry')
     if (settingsEntry) settingsEntry.addEventListener('click', () => { location.hash = '#/settings' })
 
-    // 名单里的姓名：拿到就替换副标题，拿不到保持「学号 xxxx」
+    // 名单里的姓名：拿到就把大字换成姓名（人看到的是名字），副标题保留学号。
+    // 名单里没有这个学号（demo、临时测试号）时，大字仍是学号。
     if (!config.USE_MOCK && root.CZ_API && root.CZ_API.getMyStudent) {
       root.CZ_API.getMyStudent().then((st) => {
         if (!st || !st.name) return
+        const nameEl = rootEl.querySelector('#user-name')
         const hintEl = rootEl.querySelector('#user-card-action')
+        if (nameEl) nameEl.textContent = st.name
         if (hintEl) {
-          hintEl.textContent = st.name + (st.className ? ' · ' + st.className : '') + ' · 学号 ' + st.studentNo
+          hintEl.textContent = '学号 ' + st.studentNo + (st.className ? ' · ' + st.className : '')
         }
       }).catch(() => { /* 名单没同步也不影响使用 */ })
     }
