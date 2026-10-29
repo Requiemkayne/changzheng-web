@@ -270,8 +270,8 @@ async function handleApi(db, req, res, pathname, query) {
     }
     const b = await readBody(req)
     const username = String(b.username || '').trim()
-    if (!/^\d{8}$/.test(username)) {
-      return fail(res, 400, 'INVALID_USERNAME', '账号必须是 8 位数字学号')
+    if (!/^\d{8,12}$/.test(username)) {
+      return fail(res, 400, 'INVALID_USERNAME', '账号必须是 8-12 位数字学号')
     }
     const exists = db.prepare('SELECT id FROM users WHERE username = ?').get(username)
     if (!exists) {
@@ -330,6 +330,25 @@ async function handleApi(db, req, res, pathname, query) {
     return json(res, 200, { ok: true, action, username: row.username, password: action === 'approve' ? String(b.password || '111111') : '' })
   }
 
+  // 管理员只读学生名单（名录来源是 Excel 同步的 students 表）
+  if (req.method === 'GET' && pathname === '/api/admin/students') {
+    const g = requireAdmin()
+    if (!g.ok) return fail(res, g.code, g.error, g.message)
+    const u = new URL(req.url, 'http://x')
+    const status = u.searchParams.get('status') || 'all'
+    const rows = status === 'all'
+      ? db.prepare('SELECT student_no, name, class_name, status, updated_at FROM students ORDER BY student_no').all()
+      : db.prepare('SELECT student_no, name, class_name, status, updated_at FROM students WHERE status = ? ORDER BY student_no').all(status)
+    return json(res, 200, {
+      ok: true,
+      total: rows.length,
+      items: rows.map((r) => ({
+        studentNo: r.student_no, name: r.name, className: r.class_name,
+        status: r.status, updatedAt: r.updated_at,
+      })),
+    })
+  }
+
   // 批量导入学生账号（8 位学号 + 统一初始密码）
   if (req.method === 'POST' && pathname === '/api/admin/users/bulk') {
     const g = requireAdmin()
@@ -383,6 +402,19 @@ async function handleApi(db, req, res, pathname, query) {
     if (!r.ok) return fail(res, 400, r.error, r.message)
     return json(res, 200, { ok: true, nickname: r.nickname })
   }
+  // 当前学生对应的名单信息（学号/姓名/班级）：登录后显示姓名用
+  if (req.method === 'GET' && pathname === '/api/my/student') {
+    const st = db.prepare(
+      'SELECT student_no, name, class_name, status FROM students WHERE student_no = ?'
+    ).get(user.username)
+    return json(res, 200, {
+      ok: true,
+      student: st
+        ? { studentNo: st.student_no, name: st.name, className: st.class_name, status: st.status }
+        : null,
+    })
+  }
+
   // 我的找回密码申请（含处理结果）：消息中心用
   if (req.method === 'GET' && pathname === '/api/my/password-requests') {
     const rows = db.prepare(

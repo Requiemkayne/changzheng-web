@@ -99,7 +99,7 @@
 
     const editHint = config.USE_MOCK
       ? '游客体验 · 长按重置进度（调试用）'
-      : '8 位学号'
+      : '学号 ' + F.escapeHtml(user.username)
     // 设置 / 退出登录收进右上角齿轮；消息收进右上角信封
 
     rootEl.innerHTML =
@@ -202,6 +202,17 @@
     if (msgEntry) msgEntry.addEventListener('click', () => { location.hash = '#/messages' })
     const settingsEntry = rootEl.querySelector('#settings-entry')
     if (settingsEntry) settingsEntry.addEventListener('click', () => { location.hash = '#/settings' })
+
+    // 名单里的姓名：拿到就替换副标题，拿不到保持「学号 xxxx」
+    if (!config.USE_MOCK && root.CZ_API && root.CZ_API.getMyStudent) {
+      root.CZ_API.getMyStudent().then((st) => {
+        if (!st || !st.name) return
+        const hintEl = rootEl.querySelector('#user-card-action')
+        if (hintEl) {
+          hintEl.textContent = st.name + (st.className ? ' · ' + st.className : '') + ' · 学号 ' + st.studentNo
+        }
+      }).catch(() => { /* 名单没同步也不影响使用 */ })
+    }
 
     // 进「我的」刷新一次红点（只在真有未读时亮）
     if (root.CZ_MESSAGES && root.CZ_MESSAGES.refreshBadge) root.CZ_MESSAGES.refreshBadge()

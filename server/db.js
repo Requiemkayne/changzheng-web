@@ -35,6 +35,21 @@ function openDb(dbPath) {
       expires_at INTEGER NOT NULL
     );
 
+    -- 学生信息库：以 Excel 名单为准，由 tools/sync-students.py 全量同步。
+    -- password 存明文是刻意的：名单里就是明文，老师需要能查到初始密码告诉学生；
+    -- 登录校验仍然走 users 表的 scrypt 哈希，这张表只做名单与展示。
+    CREATE TABLE IF NOT EXISTS students (
+      student_no  TEXT PRIMARY KEY,
+      name        TEXT NOT NULL,
+      class_name  TEXT NOT NULL DEFAULT '',
+      password    TEXT NOT NULL DEFAULT '',
+      status      TEXT NOT NULL DEFAULT 'active',
+      imported_at INTEGER NOT NULL,
+      updated_at  INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_students_status ON students(status, student_no);
+
     CREATE TABLE IF NOT EXISTS password_requests (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       username    TEXT NOT NULL,

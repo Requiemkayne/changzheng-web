@@ -372,6 +372,12 @@ function getProgress() {
     })
   }
 
+  /** 当前学生名单信息（学号 / 姓名 / 班级），未登记时返回 null */
+  function getMyStudent() {
+    if (config.USE_MOCK) return Promise.resolve(null)
+    return http('my/student').then(r => r.student || null).catch(() => null)
+  }
+
   /** 我的找回密码申请及处理结果（消息中心用） */
   function getPasswordRequests() {
     if (config.USE_MOCK) return Promise.resolve([])
@@ -850,6 +856,7 @@ function getProgress() {
     forgotPassword,
   changePassword,
   getPasswordRequests,
+  getMyStudent,
   getMyComments,
   getProgress,
     getCheckins,

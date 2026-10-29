@@ -36,7 +36,7 @@
                 '<div class="auth-tab" data-mode="register">注册</div>' +
               '</div>' +
               '<form id="auth-form">' +
-                '<input class="form-input" id="auth-username" maxlength="8" inputmode="numeric" placeholder="8 位学号" autocomplete="username">' +
+                '<input class="form-input" id="auth-username" maxlength="12" inputmode="numeric" placeholder="学号（8-12 位数字）" autocomplete="username">' +
                 '<input class="form-input" id="auth-password" type="password" maxlength="64" placeholder="密码（6-64 位）" autocomplete="current-password">' +
                 '<input class="form-input" id="auth-nickname" maxlength="20" placeholder="昵称（选填，默认同用户名）" style="display:none">' +
                 '<div class="form-error" id="auth-error"></div>' +
@@ -82,7 +82,7 @@
         // 注册模式下预填初始密码，登录模式清空，避免把初始密码带进正式登录
         if (passwordInput) passwordInput.value = m === 'register' ? INITIAL_PASSWORD : ''
         if (mode === 'register') {
-          errorEl.textContent = '账号填写 8 位学号，初始密码 111111（登录后请自行修改）'
+          errorEl.textContent = '账号填写学号，初始密码 111111（登录后请自行修改）'
           errorEl.style.color = ''
         }
         const forgotArea = rootEl.querySelector('#forgot-area')
@@ -106,10 +106,10 @@
           // 否则学生会在面板里乱点，最后提交时才发现学号没填。
           const usernameInput = rootEl.querySelector('#auth-username')
           const u = usernameInput ? usernameInput.value.trim() : ''
-          if (!/^\d{8}$/.test(u)) {
+          if (!/^\d{8,12}$/.test(u)) {
             if (errorEl) {
               errorEl.style.color = ''
-              errorEl.textContent = '请先在上方「8 位学号」里填写你的学号，再点忘记密码'
+              errorEl.textContent = '请先在上方「学号」里填写你的学号，再点忘记密码'
             }
             if (usernameInput) {
               usernameInput.focus()
@@ -136,7 +136,7 @@
           const username = rootEl.querySelector('#auth-username').value.trim()
           const noteInput = rootEl.querySelector('#forgot-note')
           const note = noteInput ? noteInput.value.trim() : ''
-          if (!/^\d{8}$/.test(username)) {
+          if (!/^\d{8,12}$/.test(username)) {
             if (forgotError) forgotError.textContent = '请先在上方填写 8 位学号'
             return
           }
