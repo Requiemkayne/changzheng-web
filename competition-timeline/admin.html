@@ -8,7 +8,7 @@
   <title>留言管理后台</title>
   <link rel="stylesheet" href="fonts/noto-serif-sc.css?v=16">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin.css?v=17">
   <style>
     /* 列表里的「所属篇目」小标签；css/admin.css 不在本次改动范围，就地补这一条 */
     .mod-page {
@@ -72,6 +72,21 @@
         <span class="pending-badge" id="pending-badge" hidden>待审核 <b id="pending-num">0</b></span>
       </div>
 
+      <!-- 主导航：按操作分区 -->
+      <nav class="tabs tabs-main" role="tablist" aria-label="后台功能区">
+        <button class="tab is-active" data-panel="comments" role="tab" aria-selected="true">
+          留言审核 <i id="m-comments">0</i>
+        </button>
+        <button class="tab" data-panel="password" role="tab" aria-selected="false">
+          密码申请 <i id="m-password">0</i>
+        </button>
+        <button class="tab" data-panel="accounts" role="tab" aria-selected="false">账号管理</button>
+        <button class="tab" data-panel="maintain" role="tab" aria-selected="false">系统维护</button>
+      </nav>
+
+      <!-- ===== 分区一：留言审核 ===== -->
+      <section class="admin-panel" data-panel-body="comments">
+
       <!-- 标签栏 -->
       <nav class="tabs tabs-status" role="tablist" aria-label="留言状态">
         <button class="tab is-active" data-status="pending" role="tab" aria-selected="true">待审核 <i id="n-pending">0</i></button>
@@ -108,20 +123,10 @@
       <!-- 列表 -->
       <ul class="mod-list" id="mod-list"></ul>
       <p class="mod-empty" id="mod-empty" hidden>该分类下暂无留言</p>
+      </section><!-- /分区：留言审核 -->
 
-      <div class="danger-zone">
-        <h2 class="block-title">危 险 操 作</h2>
-        <div class="admin-card">
-          <p class="dz-text">清空操作不可撤销，请谨慎使用。</p>
-          <div class="dz-actions">
-            <button type="button" class="btn-sm btn-warn" data-clear="rejected">清空已拒绝</button>
-            <button type="button" class="btn-sm btn-danger" data-clear="all">清空全部留言</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 密码重置申请（学生忘记密码 → 老师审核） -->
-      <section class="user-section" id="pw-section">
+      <!-- ===== 分区二：密码申请 ===== -->
+      <section class="admin-panel" data-panel-body="password" id="pw-section" hidden>
         <h2 class="block-title">
           密 码 重 置 申 请
           <span class="pw-badge" id="pwreq-badge" hidden>0</span>
@@ -139,10 +144,10 @@
           <p class="admin-hint" id="pw-hint" role="status" aria-live="polite"></p>
           <p class="pw-tip">同意后该学号密码立即重置为 <b>111111</b>，其所有旧登录会失效。</p>
         </div>
-      </section>
+      </section><!-- /分区：密码申请 -->
 
-      <!-- 管理员账号 -->
-      <section class="user-section">
+      <!-- ===== 分区三：账号管理 ===== -->
+      <section class="admin-panel" data-panel-body="accounts" hidden>
         <h2 class="block-title">管 理 员 账 号</h2>
         <div class="admin-card">
           <ul class="user-list" id="user-list"></ul>
@@ -165,12 +170,37 @@
 
           <p class="admin-hint" id="user-hint" role="status" aria-live="polite"></p>
         </div>
-      </section>
+      </section><!-- /分区：账号管理 -->
+
+      <!-- ===== 分区四：系统维护 ===== -->
+      <section class="admin-panel" data-panel-body="maintain" hidden>
+        <h2 class="block-title">危 险 操 作</h2>
+        <div class="admin-card">
+          <p class="dz-text">清空操作不可撤销，请谨慎使用。日常审核不需要进这里。</p>
+          <div class="dz-actions">
+            <button type="button" class="btn-sm btn-warn" data-clear="rejected">清空已拒绝</button>
+            <button type="button" class="btn-sm btn-danger" data-clear="all">清空全部留言</button>
+          </div>
+          <p class="admin-hint" id="maintain-hint" role="status" aria-live="polite"></p>
+        </div>
+
+        <h2 class="block-title">数 据 概 览</h2>
+        <div class="admin-card">
+          <ul class="maint-stats" id="maint-stats">
+            <li><span>留言总数</span><b id="st-all">—</b></li>
+            <li><span>待审核</span><b id="st-pending">—</b></li>
+            <li><span>已通过</span><b id="st-approved">—</b></li>
+            <li><span>已拒绝</span><b id="st-rejected">—</b></li>
+            <li><span>密码申请（待处理）</span><b id="st-pw">—</b></li>
+            <li><span>管理员</span><b id="st-admins">—</b></li>
+          </ul>
+        </div>
+      </section><!-- /分区：系统维护 -->
 
     </section>
   </main>
 </div>
 
-<script src="js/admin.js"></script>
+<script src="js/admin.js?v=17"></script>
 </body>
 </html>

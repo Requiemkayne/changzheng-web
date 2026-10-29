@@ -12,6 +12,7 @@
     items: [],
     selected: new Set(),
     counts: { all: 0, pending: 0, approved: 0, rejected: 0 },
+    panel: 'comments',         // 当前分区：comments / password / accounts / maintain
     pwStatus: 'pending',       // 密码申请：当前查看的分类
     pwCounts: { pending: 0, approved: 0, rejected: 0 },
   };
@@ -97,6 +98,53 @@
     if (siteLink) siteLink.href = 'http://' + host + ':8088/';
 
     syncOwnerUI(state.user);
+
+    // 恢复上次停留的分区（刷新后不跳回第一页）
+    var saved = null;
+    try { saved = localStorage.getItem('tl-admin-panel'); } catch (e) { saved = null; }
+    setPanel(saved || 'comments', true);
+  }
+
+  /* ---------------- 分区切换 ---------------- */
+
+  function setPanel(name, silent) {
+    var valid = ['comments', 'password', 'accounts', 'maintain'];
+    if (valid.indexOf(name) < 0) name = 'comments';
+    state.panel = name;
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-panel]'), function (tab) {
+      var on = tab.dataset.panel === name;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-panel-body]'), function (sec) {
+      sec.hidden = sec.dataset.panelBody !== name;
+    });
+
+    if (!silent) {
+      try { localStorage.setItem('tl-admin-panel', name); } catch (e) { /* 隐私模式忽略 */ }
+    }
+
+    // 进哪个分区就把哪个分区的数据拉一遍
+    if (name === 'comments') load();
+    if (name === 'password') loadPwRequests();
+    if (name === 'accounts') loadUsers();
+    if (name === 'maintain') loadMaintStats();
+  }
+
+  function loadMaintStats() {
+    if (state.counts && $('st-all')) {
+      $('st-all').textContent = state.counts.all;
+      $('st-pending').textContent = state.counts.pending;
+      $('st-approved').textContent = state.counts.approved;
+      $('st-rejected').textContent = state.counts.rejected;
+    }
+    if ($('st-pw')) $('st-pw').textContent = state.pwCounts.pending || 0;
+    api('/api/admin/users')
+      .then(function (d) {
+        if ($('st-admins')) $('st-admins').textContent = (d.items || []).length;
+      })
+      .catch(function () { if ($('st-admins')) $('st-admins').textContent = '—'; });
   }
 
   // 「新增管理员」只有主管理员（role=owner）能看见。
@@ -126,6 +174,14 @@
 
   /* ---------------- 密码重置申请 ---------------- */
 
+  // 主导航徽标：两个分区各自的待处理数量
+  function setNavBadges() {
+    var cm = $('m-comments');
+    if (cm) cm.textContent = (state.counts && state.counts.pending) || 0;
+    var pw = $('m-password');
+    if (pw) pw.textContent = state.pwCounts.pending || 0;
+  }
+
   function setPwBadge(n) {
     const badge = $('pwreq-badge');
     const dot = $('pwreq-dot');
@@ -134,6 +190,7 @@
       badge.hidden = n === 0;
     }
     if (dot) dot.hidden = n === 0;
+    setNavBadges();
   }
 
   function renderPwList(items) {
@@ -577,6 +634,11 @@
     renderList();
   });
 
+  // 主导航：分区切换
+  Array.prototype.forEach.call(document.querySelectorAll('[data-panel]'), function (tab) {
+    tab.addEventListener('click', function () { setPanel(tab.dataset.panel); });
+  });
+
   // 密码申请：分类切换
   Array.prototype.forEach.call(document.querySelectorAll('[data-pwstatus]'), function (tab) {
     tab.addEventListener('click', function () {
@@ -588,11 +650,11 @@
     });
   });
 
-  // 顶栏「密码申请」：滚动到区块
+  // 顶栏「密码申请」：直接切到密码申请分区
   on('goto-pwreq', 'click', function (e) {
     e.preventDefault();
-    const sec = $('pw-section');
-    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setPanel('password');
+    window.scrollTo(0, 0);
   });
 
   on('btn-approve', 'click', function () { audit(Array.from(state.selected), 'approve'); });
