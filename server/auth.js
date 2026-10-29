@@ -179,6 +179,10 @@ async function login(db, username, password, ip) {
 /* ---------- 会话 ---------- */
 
 function createSession(db, userId) {
+  // 单会话：一个账号同一时刻只允许一处登录。
+  // 先清掉该账号的旧会话，再发新令牌 —— 新登录会踢掉旧设备，
+  // 避免同一个学号在手机、平板、电脑上同时在线。
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId)
   const token = signToken(db)
   db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
     .run(tokenHash(token), userId, Date.now() + TOKEN_TTL)

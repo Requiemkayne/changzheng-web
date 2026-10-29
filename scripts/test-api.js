@@ -139,7 +139,7 @@ async function main() {
     console.log('\n[2] 注册')
     r = await req('POST', '/api/register', { username: '2026000001', password: 'abc123', nickname: '小测' })
     ok('注册成功返 token + user', r.status === 200 && !!r.body.token && r.body.user.nickname === '小测')
-    const token1 = r.body.token
+    let token1 = r.body.token
     r = await req('POST', '/api/register', { username: '2026000001', password: 'abc123' })
     ok('重复用户名 → 409', r.status === 409 && r.body.error === 'USERNAME_TAKEN')
     r = await req('POST', '/api/register', { username: 'a', password: 'abc123' })
@@ -153,6 +153,8 @@ async function main() {
     ok('错误密码 → 401', r.status === 401)
     r = await req('POST', '/api/login', { username: '2026000001', password: 'abc123' })
     ok('正确密码登录成功', r.status === 200 && !!r.body.token)
+    // 单会话：这次登录已经把注册时那个令牌踢掉了，后面的用例要用新令牌
+    token1 = r.body.token
     for (let i = 0; i < 5; i++) {
       await req('POST', '/api/login', { username: '2026000001', password: 'bad' + i })
     }
