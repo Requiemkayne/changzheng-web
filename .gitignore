@@ -44,3 +44,13 @@ v7-extract-only.cmd
 v8-finish.cmd
 extract.ps1
 extract2.ps1
+
+# 服务器一次性更新脚本（不入库）
+v9-update.cmd
+v9-crlf.cmd
+v10.cmd
+v11.cmd
+v12.cmd
+extract3.ps1
+extract4.ps1
+extract5.ps1
