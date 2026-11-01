@@ -63,3 +63,6 @@ kill-node.cmd
 # 本机远程启动工具（含管理员密码，不入库）
 start-remote.ps1
 启动服务器网站.bat
+
+# 旧版画作备份（本地留一份便于回滚，不入库）
+samples/illustrations-old/
