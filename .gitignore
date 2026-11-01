@@ -54,3 +54,8 @@ v12.cmd
 extract3.ps1
 extract4.ps1
 extract5.ps1
+
+# 服务器守护脚本（本地部署工具，不入库）
+guard-main.cmd
+guard-comments.cmd
+kill-node.cmd
