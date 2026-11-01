@@ -59,3 +59,7 @@ extract5.ps1
 guard-main.cmd
 guard-comments.cmd
 kill-node.cmd
+
+# 本机远程启动工具（含管理员密码，不入库）
+start-remote.ps1
+启动服务器网站.bat
