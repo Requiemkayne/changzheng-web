@@ -31,9 +31,10 @@
               '<div class="login-sub">十一个关键节点 · 传承长征精神</div>' +
             '</div>' +
             '<div class="login-card">' +
-              '<div class="auth-tabs">' +
+              // 不开放自助注册：账号由学校统一发放（名单同步 / 管理后台导入），
+              // 所以这里只留「登录」一个标签，页面上没有任何注册入口。
+              '<div class="auth-tabs auth-tabs-single">' +
                 '<div class="auth-tab auth-tab-active" data-mode="login">登录</div>' +
-                '<div class="auth-tab" data-mode="register">注册</div>' +
               '</div>' +
               '<form id="auth-form">' +
                 '<input class="form-input" id="auth-username" maxlength="10" inputmode="numeric" placeholder="学号（10 位数字）" autocomplete="username">' +

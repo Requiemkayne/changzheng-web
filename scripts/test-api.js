@@ -14,6 +14,11 @@ const { spawnSync } = require('node:child_process')
 const DB_FILE = path.join(os.tmpdir(), 'cz_test_' + process.pid + '.db')
 process.env.DB_PATH = DB_FILE
 
+// 注册接口现在只对管理员开放：ADMIN_KEY 必须在 require server 之前设好，
+// 因为 server.js 在模块加载时就把 process.env.ADMIN_KEY 读成了常量。
+const TEST_ADMIN_KEY = 'test-admin-key-for-suite'
+process.env.ADMIN_KEY = TEST_ADMIN_KEY
+
 const mockQuestions = require('../js/mock/questions')
 
 const { startServer } = require('../server/server')
@@ -33,7 +38,11 @@ function ok(name, cond, extra) {
 
 /** 低层请求：可指定实例 base，并保留响应头（CORS 断言要看头） */
 async function reqRaw(base, method, p, body, token, headers) {
-  const opts = { method, headers: Object.assign({}, headers) }
+  const h = Object.assign({}, headers)
+  // 注册已改为仅管理员可用：任何 /api/register 请求自动带上管理员口令，
+  // 这样 req() 和直接调 reqRaw() 的用例都不用逐个改。
+  if (p === '/api/register' && !h['x-admin-key']) h['x-admin-key'] = TEST_ADMIN_KEY
+  const opts = { method, headers: h }
   if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json'
     opts.body = JSON.stringify(body)

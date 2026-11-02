@@ -254,6 +254,17 @@ function getToken(req) {
 /* ---------- API 路由 ---------- */
 
 async function handleApi(db, req, res, pathname, query) {
+  // 管理员凭据校验：必须定义在使用它的路由之前（const 有暂时性死区，
+  // 放在下面的管理员接口段里会让上面的 /api/register 抛
+  // "Cannot access 'requireAdmin' before initialization"）
+  const ADMIN_KEY = String(process.env.ADMIN_KEY || '')
+  const requireAdmin = () => {
+    if (!ADMIN_KEY) return { ok: false, code: 403, error: 'ADMIN_DISABLED', message: '管理员接口未启用（未配置 ADMIN_KEY）' }
+    const got = String(req.headers['x-admin-key'] || '')
+    if (!got || got !== ADMIN_KEY) return { ok: false, code: 401, error: 'ADMIN_UNAUTHORIZED', message: '管理员口令错误' }
+    return { ok: true }
+  }
+
   // 口令入口限速：按客户端 IP + 路由做滑动窗口，超限直接 429
   if (req.method === 'POST' && (pathname === '/api/register' || pathname === '/api/login')) {
     const route = pathname === '/api/register' ? 'register' : 'login'
@@ -262,7 +273,13 @@ async function handleApi(db, req, res, pathname, query) {
     }
   }
   // 公开接口
+  // 注册只对管理员开放：学生账号由学校统一核实后发放（名单同步 / 后台批量导入），
+  // 不允许任何人凭一个学号自助建号。
   if (req.method === 'POST' && pathname === '/api/register') {
+    const g = requireAdmin()
+    if (!g.ok) {
+      return fail(res, 403, 'REGISTER_DISABLED', '本网站不开放自助注册，账号由学校统一发放，请联系老师')
+    }
     const b = await readBody(req)
     const r = await auth.register(db, b.username, b.password, b.nickname)
     if (!r.ok) return fail(res, r.status, r.error, r.message)
@@ -299,15 +316,6 @@ async function handleApi(db, req, res, pathname, query) {
     db.prepare('INSERT INTO password_requests (username, note, status, created_at) VALUES (?, ?, ?, ?)')
       .run(username, note, 'pending', Date.now())
     return json(res, 200, { ok: true, message: '已提交，请等待老师处理' })
-  }
-
-  /* ---------- 管理员接口（x-admin-key 鉴权） ---------- */
-  const ADMIN_KEY = String(process.env.ADMIN_KEY || '')
-  const requireAdmin = () => {
-    if (!ADMIN_KEY) return { ok: false, code: 403, error: 'ADMIN_DISABLED', message: '管理员接口未启用（未配置 ADMIN_KEY）' }
-    const got = String(req.headers['x-admin-key'] || '')
-    if (!got || got !== ADMIN_KEY) return { ok: false, code: 401, error: 'ADMIN_UNAUTHORIZED', message: '管理员口令错误' }
-    return { ok: true }
   }
 
   // 查看忘记密码申请
