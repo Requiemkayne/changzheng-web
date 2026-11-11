@@ -71,7 +71,9 @@
         '<div class="page-center">' + root.CZ_UI.icon('lantern', 'page-center-icon') + '<div>正在退出…</div></div>'
       api.logout().then(() => {
         root.CZ_UI.toast('已退出')
-        location.hash = '#/login'
+        // 必须真重载：config.USE_MOCK 是页面加载时判定的，
+        // 只换 hash 的话会停在「后端模式但没令牌」的尴尬状态
+        location.reload()
       })
       return
     }
@@ -112,8 +114,9 @@
 
   // 会话失效/未登录（api.js 在 401 时派发）→ 引导去登录页
   window.addEventListener('cz:unauthorized', () => {
-    if (root.CZ_UI) root.CZ_UI.toast('请先登录')
-    if (parseHash().name !== 'login') location.hash = '#/login'
+    if (root.CZ_UI) root.CZ_UI.toast('登录已失效，请重新登录')
+    // 令牌已被 api 清掉，重载一次让 config 切回游客模式（否则仍按后端模式跑）
+    location.reload()
   })
 
   root.CZ_ROUTER = {

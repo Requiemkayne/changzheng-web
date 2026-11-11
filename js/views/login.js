@@ -15,7 +15,12 @@
       let mode = 'login' // 'login' | 'register'
       // 静态托管（mock 模式）没有后端，账号体系不可用 → 提供游客入口；
       // http 模式（真后端）保持原有登录/注册流程，不出现该入口
-      const isMock = !!(config && config.USE_MOCK)
+      // 注意区分两件事：
+  //   isMock        —— 数据走本地（游客模式也满足，因为游客用本机数据）
+  //   isPureStatic  —— 真的没有后端（双击 index.html / GitHub Pages）
+  // 只有后者才该拦住「登录」；游客模式下点登录必须照常请求服务器。
+  const isMock = !!(config && config.USE_MOCK)
+  const isPureStatic = typeof location !== 'undefined' && location.protocol === 'file:'
 
       rootEl.innerHTML =
         '<div class="login-page">' +
@@ -54,9 +59,12 @@
                   '<div class="form-error" id="forgot-error"></div>' +
                 '</div>' +
                 '<button class="btn btn-primary" type="submit" id="auth-submit">登 录</button>' +
+                '<button class="btn btn-ghost action-gap" type="button" id="guest-mode">游客模式 · 不用账号先体验</button>' +
               '</form>' +
               '<div class="login-tip">' +
-                (isMock ? '未登录也可以先用 · 但成绩只存在这台设备' : '打卡进度云端保存 · 换设备不丢失') +
+                (isPureStatic
+                  ? '纯静态预览 · 没有账号体系，直接当游客体验'
+                  : (isMock ? '未登录也可以先用 · 但成绩只存在这台设备' : '打卡进度云端保存 · 换设备不丢失')) +
               '</div>' +
             '</div>' +
             '<div class="login-footer">不 忘 初 心 · 牢 记 使 命</div>' +
@@ -85,7 +93,7 @@
         }
         const forgotArea = rootEl.querySelector('#forgot-area')
         const forgotPanel = rootEl.querySelector('#forgot-panel')
-        if (forgotArea) forgotArea.style.display = (m === 'login' && !isMock) ? 'block' : 'none'
+        if (forgotArea) forgotArea.style.display = (m === 'login' && !isPureStatic) ? 'block' : 'none'
         if (forgotPanel) forgotPanel.style.display = 'none'
       }
 
@@ -158,28 +166,20 @@
         })
       }
 
-      // 游客体验：建立本地游客态 → 进首页（mock 模式下登录页唯一的可用出口）
-      const guestBtn = rootEl.querySelector('#guest-entry')
+      // 游客模式：不需要任何账号操作，回到首页就是游客身份
+      const guestBtn = rootEl.querySelector('#guest-mode')
       if (guestBtn) {
         guestBtn.addEventListener('click', () => {
-          api.guestLogin().then(() => {
-            UI.toast('已进入游客体验')
-            if (location.hash === '' || location.hash === '#' || location.hash === '#/') {
-              root.CZ_ROUTER.refresh()
-            } else {
-              location.hash = '#/'
-            }
-          }).catch(err => {
-            errorEl.textContent = (err && err.message) || '进入失败，请重试'
-          })
+          UI.toast('已进入游客模式，成绩只保存在这台设备')
+          location.hash = '#/'
         })
       }
 
       rootEl.querySelector('#auth-form').addEventListener('submit', e => {
         e.preventDefault()
-        // mock 模式没有后端账号：不发起请求，直接引导走游客入口
-        if (isMock) {
-          errorEl.textContent = '当前为游客体验模式，请点击下方「游客体验」进入'
+        // 只有真的没有后端（file:// 双击打开）才拦；游客模式有后端，照常登录
+        if (isPureStatic) {
+          errorEl.textContent = '当前是纯静态预览，没有账号体系。直接点下方「游客模式」体验全部功能。'
           return
         }
         const username = rootEl.querySelector('#auth-username').value.trim()
@@ -200,7 +200,10 @@
           // 然后整页重载 —— config.USE_MOCK 是在页面加载时判定的，
           // 不重载就还在用本地数据。
           try { api.clearGuestData() } catch (e) { /* 老版本 api 没有这个方法，忽略 */ }
-          setTimeout(() => { location.replace(location.pathname + location.search + '#/') }, 300)
+          // 必须真重载：config.USE_MOCK 在页面加载时判定，
+          // 光换 hash 不会重新执行 config.js，会一直停留在「本地数据」模式，
+          // 表现就是登录成功了但成绩还是只存本机。
+          setTimeout(() => { location.reload() }, 400)
         }).catch(err => {
           console.error('认证失败', err)
           errorEl.textContent = err.message || '操作失败，请重试'

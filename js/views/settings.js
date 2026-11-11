@@ -126,7 +126,8 @@
           { text: '退出', primary: true, onClick: () => {
             api.logout().then(() => {
               UI.toast('已退出')
-              location.hash = '#/login'
+              // 重载后 config 重新判定：没令牌 → 游客模式
+              location.reload()
             })
           } },
         ])
