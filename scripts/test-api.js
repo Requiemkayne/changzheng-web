@@ -773,10 +773,20 @@ async function main() {
       r.status === 200 && r.body && r.body.page === 'series-1' && r.body.echo === '/api/comments?page=series-2',
       '实际 ' + r.status + ' ' + JSON.stringify(r.body))
 
-    r = await reqRaw(proxyInst.base, 'POST', '/api/comments', { page: 'series-1', content: '测试' }, null,
+    // 留言必须先登录：匿名 POST 在反代之前就被 401 拦下，上游一条都不该收到
+    const hitsBeforeAnon = upstreamHits.length
+    r = await reqRaw(proxyInst.base, 'POST', '/api/comments', { page: 'series-1', content: '匿名' }, null,
+      { Cookie: 'tl-comments-own=abc123' })
+    ok('留言需登录：未登录 POST /api/comments → 401 AUTH_REQUIRED（不转发到上游）',
+      r.status === 401 && r.body && r.body.error === 'AUTH_REQUIRED' &&
+      upstreamHits.length === hitsBeforeAnon,
+      '实际 ' + r.status + ' ' + JSON.stringify(r.body))
+
+    // 登录后 POST → 仍按原样把 body 与 Cookie 透传（删留言靠 ownerToken）
+    r = await reqRaw(proxyInst.base, 'POST', '/api/comments', { page: 'series-1', content: '测试' }, token1,
       { Cookie: 'tl-comments-own=abc123' })
     const lastHit = upstreamHits[upstreamHits.length - 1]
-    ok('反代透传：POST body 与 Cookie 都送到上游（删留言靠 ownerToken）',
+    ok('反代透传：已登录 POST body 与 Cookie 都送到上游（删留言靠 ownerToken）',
       r.status === 200 && !!lastHit && lastHit.method === 'POST' &&
       lastHit.body.indexOf('测试') >= 0 && lastHit.cookie === 'tl-comments-own=abc123',
       '实际 ' + r.status + ' hit=' + JSON.stringify(lastHit))

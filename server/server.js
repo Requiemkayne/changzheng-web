@@ -213,13 +213,21 @@ function isCommentsApi(pathname) {
 }
 
 // 流式透传：后端已自带 CORS，这里只搬运方法/路径/body 与必要的响应头（含 Set-Cookie）
-function proxyComments(req, res, u) {
+function proxyComments(req, res, u, user) {
   const headers = {}
   for (const k of ['content-type', 'content-length', 'accept', 'cookie', 'user-agent']) {
     if (req.headers[k]) headers[k] = req.headers[k]
   }
   const ip = clientIp(req)
   if (ip) headers['x-forwarded-for'] = ip
+  // 已登录的留言带上身份（未登录的 POST 上面已经拦掉了）
+  if (user) {
+    headers['x-cz-user'] = String(user.username || '')
+    headers['x-cz-name'] = encodeURIComponent(String(user.nickname || ''))
+  }
+  // 留言服务（8899）只接受主站反代：靠这个内部口令区分「主站转发」与「直连冒名」
+  const internalKey = String(process.env.COMMENTS_INTERNAL_KEY || '')
+  if (internalKey) headers['x-internal-key'] = internalKey
   const upstream = http.request({
     host: UPSTREAM_HOST,
     port: UPSTREAM_PORT,
@@ -913,7 +921,18 @@ function startServer(port) {
         return res.end(JSON.stringify({ v: versionStamp() }))
       }
       if (u.pathname.startsWith('/api/')) {
-        if (isCommentsApi(u.pathname)) return proxyComments(req, res, u)
+        if (isCommentsApi(u.pathname)) {
+          // 留言必须先登录：写接口（POST）没有有效会话就拒绝，读接口（GET）保持公开
+          if (req.method === 'POST') {
+            const token = getToken(req)
+            const user = token ? auth.getUserByToken(db, token) : null
+            if (!user) {
+              return fail(res, 401, 'AUTH_REQUIRED', '请先登录后再发表留言')
+            }
+            return proxyComments(req, res, u, user)
+          }
+          return proxyComments(req, res, u)
+        }
         const handled = await handleLeaderboard(db, req, res, u.pathname, u.query)
         if (!handled) await handleApi(db, req, res, u.pathname, u.query)
       } else if (req.method === 'GET') {

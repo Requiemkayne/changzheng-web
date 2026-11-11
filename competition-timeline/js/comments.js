@@ -142,14 +142,29 @@
     return Promise.resolve(lsLoad());
   }
 
+  /* 主站的登录令牌（专题站与主站同源，共用 localStorage） */
+  function authToken() {
+    try { return localStorage.getItem('cz_token') || ''; } catch (e) { return ''; }
+  }
+
   function createOne(name, text) {
     if (mode === 'server') {
+      // 留言必须先登录：带上主站会话令牌，主站反代才能识别身份。
+      // 未登录时主站直接 401 AUTH_REQUIRED，下面把错误转成可点击的提示。
+      var tok = authToken();
+      var headers = { 'Content-Type': 'application/json' };
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
       return apiFetch(API, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headers,
         body: JSON.stringify({ name: name, text: text, page: PAGE })
       }, 6000).then(function (r) {
         return r.json().then(function (d) {
+          if (r.status === 401 || (d && d.error === 'AUTH_REQUIRED')) {
+            var err = new Error('留言前需要先登录，点这里去登录');
+            err.code = 'AUTH_REQUIRED';
+            throw err;
+          }
           if (!r.ok || !d.ok) throw new Error((d && d.message) || '提交失败');
           return d;
         });
@@ -383,6 +398,12 @@
       .then(function () { textEl.focus(); })
       .catch(function (err) {
         showHint(err.message || '发布失败，请稍后再试');
+        // 未登录：直接把人送到主站登录页，登录完再回来
+        if (err && err.code === 'AUTH_REQUIRED') {
+          setTimeout(function () {
+            location.href = '/?login=1&from=' + encodeURIComponent(location.pathname + location.hash) + '#/login';
+          }, 900);
+        }
       })
       .then(function () {
         if (submitEl) submitEl.disabled = false;

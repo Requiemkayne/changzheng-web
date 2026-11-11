@@ -69,6 +69,13 @@ function mainHashPassword(password, saltHex) {
   });
 }
 
+// 写操作（发表 / 删除自己的留言）只允许主站反代带口令调用：
+// 学生从专题页发留言时，署名由主站按登录账号注入，8899 不再接受匿名或自填昵称。
+const INTERNAL_KEY = String(process.env.INTERNAL_KEY || '');
+function internalOk(req) {
+  return !!INTERNAL_KEY && String(req.headers['x-internal-key'] || '') === INTERNAL_KEY;
+}
+
 const MAX_NAME = 16;
 const MAX_TEXT = 200;
 const MAX_TOTAL = 5000;
@@ -200,7 +207,8 @@ function sendJson(res, status, obj, headers) {
 function cleanName(v) {
   let s = typeof v === 'string' ? v : '';
   s = s.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_NAME);
-  return s || '匿名';
+  // 不接受匿名留言：昵称必填，空字符串由调用方回 400
+  return s;
 }
 
 function cleanText(v) {
@@ -565,6 +573,13 @@ const server = http.createServer(async (req, res) => {
 
   /* -------- 公开：发表（待审核） -------- */
   if (url === '/api/comments' && method === 'POST') {
+    // 只接受主站反代（带内部口令）：直连 8899 无法发表，避免绕过登录态冒名
+    if (!internalOk(req)) {
+      return sendJson(res, 403, {
+        ok: false, error: 'DIRECT_POST_DISABLED',
+        message: '请从主站进入后再留言',
+      });
+    }
     const ip = clientIp(req);
     if (rateLimited(postHits, ip, RATE_LIMIT)) {
       return sendJson(res, 429, { ok: false, error: 'RATE_LIMITED', message: '发表过于频繁，请稍后再试' });
@@ -589,6 +604,7 @@ const server = http.createServer(async (req, res) => {
     const name = cleanName(body.name);
     const text = cleanText(body.text);
 
+    if (!name) return sendJson(res, 400, { ok: false, error: 'NAME_REQUIRED', message: '请填写昵称后再发表留言' });
     if (!text) return sendJson(res, 400, { ok: false, error: 'EMPTY', message: '留言内容不能为空' });
     if (text.length > MAX_TEXT) {
       return sendJson(res, 400, { ok: false, error: 'TOO_LONG', message: '留言最多 ' + MAX_TEXT + ' 字' });
@@ -622,6 +638,12 @@ const server = http.createServer(async (req, res) => {
   /* -------- 公开：删除自己的留言（凭归属令牌） -------- */
   const ownDel = url.match(/^\/api\/comments\/([A-Za-z0-9_-]{4,64})$/);
   if (ownDel && method === 'DELETE') {
+    if (!internalOk(req)) {
+      return sendJson(res, 403, {
+        ok: false, error: 'DIRECT_POST_DISABLED',
+        message: '请从主站进入后再操作留言',
+      });
+    }
     if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: 'BAD_ORIGIN' });
     const ip = clientIp(req);
     if (rateLimited(deleteHits, ip, 30)) {
