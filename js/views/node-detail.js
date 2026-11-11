@@ -200,12 +200,15 @@
     }
     if (st.state === 'checkedIn' || st.state === 'quizPassed') {
       const passed = st.state === 'quizPassed'
+      // 游客（未登录）：答题按钮上方常驻一行小字，说明成绩不会被保存
+      const isGuest = !!(root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest())
       // 签名动作：盖章落印（到达=红章，通关=金章）
       return '<div class="checkin-done">' +
         '<div class="stamp' + (passed ? ' stamp-gold' : '') + ' stamp-in"><span>' + (passed ? '通 关' : '到 达') + '</span></div>' +
         '<div class="checkin-done-text">' + (passed ? '本节点已通关' : '已到达打卡') + '</div>' +
         '<div class="checkin-done-sub">' + (passed ? '历史最佳 ' + st.quizBest + ' 分' : '完成答题即可通关本节点') + '</div>' +
         '<div class="quiz-actions">' +
+          (isGuest ? '<div class="guest-quiz-hint">未登录 · 答题成绩不会保存</div>' : '') +
           '<button class="btn btn-primary" id="go-quiz">' + (passed ? '再次挑战' : '挑战答题') + '</button>' +
         '</div>' +
         '</div>'
@@ -239,11 +242,7 @@
     const quizBtn = rootEl.querySelector('#go-quiz')
     if (quizBtn) {
       quizBtn.addEventListener('click', () => {
-        // 游客（未登录）也能答题，但要先说清成绩不会保存
-        if (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()) {
-          const go = window.confirm('你还没有登录。\n\n游客模式可以答题，但结果不会保存，退出后重新进来就没了。\n\n继续答题吗？')
-          if (!go) return
-        }
+        // 游客也能答题：提示已经在按钮上方用一行小字常驻写明，这里不再弹窗打断
         location.hash = '#/quiz/node/' + node.code
       })
     }

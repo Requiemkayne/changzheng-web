@@ -3183,3 +3183,26 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   outline: 2px solid var(--red-dark);
   outline-offset: 2px;
 }
+
+/* ---------- 游客答题提示：一行小字，常驻可见，不用弹窗打断 ---------- */
+.guest-quiz-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--gold-deep);
+}
+.guest-quiz-hint::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--gold);
+  border-radius: 50%;
+}
+.guest-quiz-hint-top {
+  margin: 0 0 6px;
+  text-align: left;
+}

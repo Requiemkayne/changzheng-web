@@ -158,6 +158,9 @@
           '<div class="page">' +
           '<button type="button" class="back-link">‹ 退出答题</button>' +
           '<div class="quiz-head">' +
+            (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
+              ? '<div class="guest-quiz-hint guest-quiz-hint-top">未登录 · 本次答题成绩不会保存</div>'
+              : '') +
             '<div class="quiz-title">' + F.escapeHtml(meta.title) + '</div>' +
             '<div class="quiz-sub">' + F.escapeHtml(meta.subtitle) + '</div>' +
             '<div class="quiz-topbar">' +
