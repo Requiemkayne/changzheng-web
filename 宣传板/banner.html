@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>长征网站宣传板</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 3000px; }
+  /* 印刷版：?print=1 时整体放大 2.6 倍（3120×7800，80cm 宽约 99dpi） */
+  body.print { zoom: 2.6; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #7A0B14;
+    overflow: hidden;
+  }
+
+  .banner {
+    position: relative;
+    width: 1200px;
+    height: 3000px;
+    background:
+      radial-gradient(circle at 50% 8%, #C8102E 0%, #9A0E1E 30%, #6E0918 62%, #4A0510 100%);
+    overflow: hidden;
+  }
+
+  /* 顶部放射光 + 星点 */
+  .glow {
+    position: absolute; left: 50%; top: -420px; transform: translateX(-50%);
+    width: 1600px; height: 1100px;
+    background: radial-gradient(circle, rgba(255,215,120,.30) 0%, rgba(255,180,80,.10) 35%, transparent 68%);
+    pointer-events: none;
+  }
+  .stars { position: absolute; inset: 0; pointer-events: none; opacity: .55; }
+  .stars i {
+    position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    background: #FFE9B0; box-shadow: 0 0 6px 2px rgba(255,220,140,.55);
+  }
+
+  /* 顶部金色细边 */
+  .topline {
+    position: absolute; top: 0; left: 0; right: 0; height: 10px;
+    background: linear-gradient(90deg, #8a6a12, #F0D689, #B8912A, #F5E3A8, #8a6a12);
+  }
+
+  /* ---------- 标题区 ---------- */
+  .head { position: relative; padding: 150px 90px 0; text-align: center; z-index: 3; }
+
+  .eyebrow {
+    display: inline-block;
+    padding: 10px 30px;
+    font-size: 26px; letter-spacing: 6px;
+    color: #FFE9B0;
+    border: 2px solid rgba(255,220,140,.55);
+    border-radius: 8px;
+    background: rgba(0,0,0,.18);
+  }
+
+  h1 {
+    margin-top: 54px;
+    font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+    font-size: 132px; font-weight: 900; line-height: 1.12;
+    letter-spacing: 10px;
+    color: #FFF6DC;
+    text-shadow: 0 6px 26px rgba(0,0,0,.45), 0 0 60px rgba(255,200,90,.28);
+  }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(180deg, #FFF3CE 10%, #F0C44B 55%, #D19B1E 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    margin-top: 34px;
+    font-size: 40px; letter-spacing: 8px;
+    color: #FFE9B0;
+  }
+  .subtitle b { color: #FFD25E; font-weight: 700; }
+
+  .divider {
+    width: 520px; height: 3px; margin: 46px auto 0;
+    background: linear-gradient(90deg, transparent, #E8C86A, #FFF3CE, #E8C86A, transparent);
+    position: relative;
+  }
+  .divider::after {
+    content: ""; position: absolute; left: 50%; top: -9px; transform: translateX(-50%) rotate(45deg);
+    width: 16px; height: 16px; background: #FFD25E;
+    box-shadow: 0 0 18px rgba(255,210,94,.9);
+  }
+
+  .desc {
+    margin-top: 40px;
+    font-size: 28px; line-height: 1.9; letter-spacing: 2px;
+    color: rgba(255,240,214,.88);
+  }
+
+  /* ---------- 网站预览 ---------- */
+  .preview { position: relative; margin: 70px auto 0; width: 900px; z-index: 3; }
+  .browser {
+    border-radius: 22px;
+    padding: 12px;
+    background: linear-gradient(160deg, rgba(255,240,210,.22), rgba(255,240,210,.08));
+    border: 1px solid rgba(255,220,150,.45);
+    box-shadow: 0 26px 60px rgba(0,0,0,.5);
+  }
+  .browser-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 8px 12px;
+  }
+  .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .url {
+    flex: 1; margin-left: 10px;
+    padding: 8px 16px;
+    font-family: Consolas, monospace; font-size: 19px;
+    color: #FFE9B0;
+    background: rgba(0,0,0,.35);
+    border-radius: 8px;
+    letter-spacing: .5px;
+  }
+  .preview img {
+    display: block; width: 100%; border-radius: 12px;
+    border: 1px solid rgba(255,220,150,.3);
+  }
+  .shot-mask {
+    position: relative;
+    max-height: 640px; overflow: hidden;
+    border-radius: 12px;
+  }
+  .shot-mask::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px;
+    background: linear-gradient(180deg, transparent, rgba(74,5,16,.92));
+  }
+
+  /* ---------- 三步区 ---------- */
+  .steps-title {
+    margin-top: 92px; text-align: center; position: relative; z-index: 3;
+  }
+  .steps-title span {
+    display: inline-block;
+    font-family: "Noto Serif SC", "Songti SC", serif;
+    font-size: 64px; font-weight: 900; letter-spacing: 8px;
+    color: #FFF6DC;
+    text-shadow: 0 4px 20px rgba(0,0,0,.4);
+  }
+  .steps-title i {
+    display: block; margin-top: 16px;
+    font-style: normal; font-size: 26px; letter-spacing: 6px;
+    color: #FFD25E;
+  }
+
+  .steps {
+    position: relative; z-index: 3;
+    margin: 56px auto 0; width: 1020px;
+    display: flex; gap: 26px;
+  }
+  .step {
+    flex: 1;
+    background: linear-gradient(170deg, #FFFDF6, #FFF2DC);
+    border-radius: 20px;
+    padding: 46px 26px 42px;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0,0,0,.38);
+    border-top: 6px solid #E8C86A;
+    position: relative;
+  }
+  .step-no {
+    position: absolute; top: -34px; left: 50%; transform: translateX(-50%);
+    width: 68px; height: 68px; line-height: 68px;
+    border-radius: 50%;
+    font-family: "Noto Serif SC", serif;
+    font-size: 36px; font-weight: 900;
+    color: #FFF6DC;
+    background: linear-gradient(160deg, #C8102E, #7A0B14);
+    box-shadow: 0 8px 20px rgba(0,0,0,.35), 0 0 0 5px rgba(255,220,140,.35);
+  }
+  .step h3 {
+    margin-top: 26px;
+    font-family: "Noto Serif SC", serif;
+    font-size: 40px; font-weight: 900; color: #7A0B14;
+    letter-spacing: 3px;
+  }
+  .step .big {
+    margin-top: 20px;
+    font-family: Consolas, monospace;
+    font-size: 26px; font-weight: 700;
+    color: #B0121F;
+    word-break: break-all;
+    line-height: 1.4;
+  }
+  .step .acct {
+    margin-top: 14px;
+    font-size: 26px; font-weight: 700; color: #333;
+    letter-spacing: 1px;
+    line-height: 1.5;
+  }
+  .step .acct b { color: #C8102E; font-size: 34px; letter-spacing: 2px; }
+  .step p {
+    margin-top: 18px;
+    font-size: 22px; line-height: 1.75; color: #6B5B48;
+  }
+  .step .tag {
+    display: inline-block; margin-top: 16px;
+    padding: 6px 16px;
+    font-size: 20px; color: #8a6a12;
+    background: rgba(232,200,106,.28);
+    border-radius: 6px;
+  }
+
+  .qrcode {
+    margin: 62px auto 0; width: 1020px;
+    display: flex; align-items: center; gap: 44px;
+    padding: 40px 48px;
+    background: linear-gradient(160deg, rgba(255,240,210,.16), rgba(255,240,210,.06));
+    border: 2px solid rgba(255,220,150,.45);
+    border-radius: 24px;
+    position: relative; z-index: 3;
+  }
+  .qrcode img {
+    width: 300px; height: 300px; flex: none;
+    background: #fff; padding: 14px; border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  }
+  .qrcode .qr-text h4 {
+    font-family: "Noto Serif SC", serif;
+    font-size: 46px; font-weight: 900; color: #FFF6DC;
+    letter-spacing: 3px;
+  }
+  .qrcode .qr-text p {
+    margin-top: 18px; font-size: 26px; line-height: 1.85;
+    color: rgba(255,240,214,.9);
+  }
+  .qrcode .qr-text .wifi {
+    margin-top: 20px; padding: 14px 22px;
+    background: rgba(0,0,0,.28); border-radius: 10px;
+    font-size: 24px; color: #FFD25E; letter-spacing: 1px;
+  }
+  .qrcode .qr-text .wifi b { color: #FFF3CE; }
+
+  /* ---------- 底部 ---------- */
+  .footer {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    height: 300px;
+    background: linear-gradient(180deg, transparent, rgba(20,2,6,.85) 40%, rgba(10,0,3,.96));
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding-bottom: 92px;
+    z-index: 4;
+  }
+  .footer .anniv {
+    font-family: "Noto Serif SC", serif;
+    font-size: 34px; letter-spacing: 6px; color: #FFD25E;
+    text-shadow: 0 2px 12px rgba(0,0,0,.6);
+  }
+  .footer .org {
+    margin-top: 18px;
+    font-size: 28px; letter-spacing: 8px; color: rgba(255,240,214,.82);
+  }
+  .footer .line {
+    width: 300px; height: 2px; margin: 24px 0 0;
+    background: linear-gradient(90deg, transparent, #E8C86A, transparent);
+  }
+</style>
+</head>
+<body>
+<div class="banner">
+  <div class="glow"></div>
+  <div class="topline"></div>
+  <div class="stars" id="stars"></div>
+
+  <!-- 标题 -->
+  <div class="head">
+    <div class="eyebrow">纪念红军长征胜利 90 周年</div>
+    <h1>重走<em>长征</em>路</h1>
+    <div class="subtitle">计算机系 · <b>数字新长征</b> 主题学习平台</div>
+    <div class="divider"></div>
+    <div class="desc">
+      11 个历史节点 · 边走边学边答题 · 云端记录你的长征足迹<br>
+      用键盘丈量二万五千里，用代码续写长征精神
+    </div>
+  </div>
+
+  <!-- 网站预览 -->
+  <div class="preview">
+    <div class="browser">
+      <div class="browser-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <div class="url">http://192.168.199.251:8088/</div>
+      </div>
+      <div class="shot-mask"><img src="shot-home.png" alt="网站首页"></div>
+    </div>
+  </div>
+
+  <!-- 三步 -->
+  <div class="steps-title">
+    <span>三 步 走 上 长 征 路</span>
+    <i>0 门槛 · 不用注册 · 打开就能玩</i>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-no">一</div>
+      <h3>连校园网</h3>
+      <p>手机或电脑连接<br><b style="color:#B0121F">学校校园 WiFi</b></p>
+      <div class="tag">校外 / 流量打不开</div>
+    </div>
+
+    <div class="step">
+      <div class="step-no">二</div>
+      <h3>打开网址</h3>
+      <div class="big">192.168.199.251<br>:8088</div>
+      <p>或直接扫右下方二维码</p>
+      <div class="tag">浏览器输入即可</div>
+    </div>
+
+    <div class="step">
+      <div class="step-no">三</div>
+      <h3>登录开始</h3>
+      <div class="acct">学号 + <b>111111</b></div>
+      <p>10 位学号<br>初始密码 111111</p>
+      <div class="tag">不登录也能先体验</div>
+    </div>
+  </div>
+
+  <!-- 二维码 -->
+  <div class="qrcode">
+    <img src="qr-site.png" alt="扫码进入">
+    <div class="qr-text">
+      <h4>扫 码 直 接 进 入</h4>
+      <p>微信 / 相机扫一扫，自动打开登录页<br>
+         忘记密码：登录页点「忘记密码？」提交申请，老师后台重置</p>
+      <div class="wifi">需先连校园网 · WiFi 名称：<b>____________</b></div>
+    </div>
+  </div>
+
+  <!-- 底部 -->
+  <div class="footer">
+    <div class="anniv">长征胜利 90 周年 · 1936 — 2026</div>
+    <div class="org">上海市经济管理学校　计算机系团总支</div>
+    <div class="line"></div>
+  </div>
+</div>
+
+<script>
+  // 印刷版缩放
+  if (new URLSearchParams(location.search).get('print') === '1') {
+    document.body.classList.add('print');
+  }
+
+  // 星点：固定随机分布，避免每次渲染抖动
+  (function () {
+    var box = document.getElementById('stars');
+    var seed = 20261026;
+    function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    for (var i = 0; i < 90; i++) {
+      var s = document.createElement('i');
+      var x = rnd() * 1200;
+      var y = rnd() * 1800;
+      var o = 0.25 + rnd() * 0.6;
+      s.style.left = x + 'px';
+      s.style.top = y + 'px';
+      s.style.opacity = o;
+      var sc = 0.6 + rnd() * 1.4;
+      s.style.transform = 'scale(' + sc + ')';
+      box.appendChild(s);
+    }
+  })();
+</script>
+</body>
+</html>
