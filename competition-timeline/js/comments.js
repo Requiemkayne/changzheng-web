@@ -239,6 +239,25 @@
     if (!hintEl) return;
     hintEl.textContent = msg || '';
     hintEl.classList.toggle('is-ok', !!ok);
+    hintEl.classList.remove('is-need-login');
+  }
+
+  /**
+   * 未登录时的提示：文字 + 一个「去登录」按钮。
+   * 不自动跳转 —— 用户自己点按钮才走，页面保持原样。
+   */
+  function showNeedLogin() {
+    if (!hintEl) return;
+    hintEl.textContent = '留言前需要先登录';
+    hintEl.classList.remove('is-ok');
+    hintEl.classList.add('is-need-login');
+
+    var a = document.createElement('a');
+    a.className = 'cmt-login-link';
+    a.href = '/?login=1&from=' + encodeURIComponent(location.pathname + location.hash) + '#/login';
+    a.textContent = '去登录';
+    hintEl.appendChild(document.createTextNode(' '));
+    hintEl.appendChild(a);
   }
 
   function renderList(items) {
@@ -397,12 +416,13 @@
       })
       .then(function () { textEl.focus(); })
       .catch(function (err) {
-        showHint(err.message || '发布失败，请稍后再试');
-        // 未登录：直接把人送到主站登录页，登录完再回来
         if (err && err.code === 'AUTH_REQUIRED') {
-          setTimeout(function () {
-            location.href = '/?login=1&from=' + encodeURIComponent(location.pathname + location.hash) + '#/login';
-          }, 900);
+          // 未登录：只提示 + 给一个「去登录」，绝不自动跳走。
+          // 页面上写好的留言内容原样保留，用户点「去登录」才离开。
+          showNeedLogin();
+          if (textEl) textEl.removeAttribute('aria-invalid');
+        } else {
+          showHint(err.message || '发布失败，请稍后再试');
         }
       })
       .then(function () {
