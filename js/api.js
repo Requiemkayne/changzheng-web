@@ -656,9 +656,15 @@ function getProgress() {
         return getNodes().then(nodes => {
           const p = mockProgress()
           const states = progressUtil.computeStates(nodes, p, cfg)
+          const graduated = states.finalState === 'passed'
+          // 游客（未登录）直接可赛：不要求先答完 11 个节点。
+          // 登录用户（http 模式）仍按后端规则「毕业才解锁」，这里只影响 mock/游客分支。
+          const isGuestNow = isGuest()
           return {
             ok: true,
-            graduated: states.finalState === 'passed',
+            graduated: graduated,
+            canStart: graduated || isGuestNow,
+            guest: isGuestNow,
             rules: contestRules(),
             myStats: mockContestStats(),
             bankCount: mockQuestions.filter(q => q.status === 'published').length
@@ -672,8 +678,10 @@ function getProgress() {
   /** 开场：毕业校验 → 抽 20 题（无答案） */
   function contestStart() {
     if (config.USE_MOCK) {
-      return contestStatus().then(s => {
-        if (!s.ok || !s.graduated) return { ok: false, error: 'NOT_GRADUATED' }
+      return contestStatus().then(st => {
+        // 游客（未登录）跳过毕业校验；登录用户仍要求毕业
+        const allowed = st.ok && (st.canStart || st.graduated)
+        if (!allowed) return { ok: false, error: 'NOT_GRADUATED' }
         // 竞赛只抽节点关卡题（final 池已废弃，毕业考也从节点题抽）
         const pool = mockQuestions.filter(q => q.status === 'published' && q.nodeCode !== 'final')
         const n = Math.min(contestRules().questionCount, pool.length)

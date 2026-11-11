@@ -26,7 +26,10 @@
 
       api.contestStatus().then(s => {
         if (!s.ok) return loadFailed(rootEl, '竞赛状态获取失败')
-        if (!s.graduated) return renderLocked(rootEl)
+        // 游客（未登录）直接可赛，不要求先走完 11 个节点；
+  // 登录用户仍按后端规则「毕业才解锁」（http 模式没有 canStart 字段，
+  // 于是退回只看 graduated 的原逻辑）。
+  if (!s.graduated && !s.canStart) return renderLocked(rootEl)
         renderIntro(rootEl, s)
       }).catch(err => {
         console.error('竞赛状态加载失败', err)
@@ -49,7 +52,7 @@
         '<div class="contest-locked card">' +
           '<div class="contest-locked-ic">' + UI.icon('trophy') + '</div>' +
           '<h1 class="contest-locked-title">竞赛尚未解锁</h1>' +
-          '<div class="contest-locked-sub">走完 11 个节点并完成毕业考试后，即可参加知识竞赛</div>' +
+          '<div class="contest-locked-sub">走完 11 个节点、答题平均达到 70 分并申请毕业之后，即可参加知识竞赛</div>' +
           '<button class="btn btn-primary" id="contest-back">回到长征路线</button>' +
         '</div>' +
       '</div>'
@@ -249,6 +252,9 @@
         '<div class="page">' +
         '<button type="button" class="back-link">‹ 退出竞赛</button>' +
         '<div class="quiz-head">' +
+          (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
+            ? '<div class="guest-quiz-hint guest-quiz-hint-top">未登录 · 本次竞赛成绩不会保存</div>'
+            : '') +
           '<h1 class="quiz-title">' + F.escapeHtml(r.meta.title) + '</h1>' +
           '<div class="quiz-sub">' + F.escapeHtml(r.meta.subtitle) + '</div>' +
           '<div class="quiz-topbar">' +
