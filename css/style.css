@@ -3149,3 +3149,328 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
    会盖掉浏览器默认的 [hidden]{display:none}，导致「没消息却一直冒红点」 */
 .entry-dot[hidden],
 .tab-dot[hidden] { display: none; }
+
+/* ============================================================
+   活动介绍页（#/intro）—— 落地首页
+   内容对应《“长征励志·数创未来”青年主题实践活动方案》，
+   版式沿用本站设计语言：宣纸底 + 长征红 + 纪念金，
+   卡片圆角 --r-lg、阴影带偏移、不用胶囊形。
+   ============================================================ */
+
+.intro-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+
+/* ---------- 头部横幅 ---------- */
+.intro-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 34px 22px 30px;
+  text-align: center;
+  background:
+    linear-gradient(var(--grad-angle), var(--red-deep), var(--red-dark) 60%, var(--red) 100%);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+  border: var(--gold-border);
+}
+
+/* 斜纹肌理：与登录页同一套世界语言 */
+.intro-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.035) 0 2px,
+    transparent 2px 9px
+  );
+  pointer-events: none;
+}
+
+.intro-hero-badge {
+  position: relative;
+  display: inline-block;
+  padding: 4px 12px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--gold-light);
+  border: 1px solid rgba(232, 200, 106, 0.5);
+  border-radius: var(--r-chip);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.intro-hero-star {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 10px;
+  color: var(--gold-light);
+}
+.intro-hero-star svg { width: 100%; height: 100%; }
+
+.intro-hero-title {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #FFF8E6;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.intro-hero-sub {
+  position: relative;
+  margin: 8px 0 0;
+  font-size: 14px;
+  letter-spacing: 4px;
+  color: var(--gold-light);
+}
+
+.intro-hero-org {
+  position: relative;
+  margin-top: 14px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: rgba(255, 248, 230, 0.72);
+}
+
+/* ---------- 通用卡片 ---------- */
+.intro-card {
+  padding: 20px 18px;
+}
+
+.intro-sec-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-family: var(--font-title);
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--red-dark);
+}
+.intro-sec-ic {
+  width: 18px;
+  height: 18px;
+  color: var(--gold-deep);
+  flex: none;
+}
+.intro-sec-ic svg { width: 100%; height: 100%; }
+
+.intro-p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--ink);
+  text-indent: 2em;
+}
+.intro-p:last-child { margin-bottom: 0; }
+.intro-p-muted { text-indent: 0; color: var(--muted); font-size: 13px; }
+.intro-p b { color: var(--red-dark); font-weight: 700; }
+
+.intro-quote {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  font-family: var(--font-title);
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-align: center;
+  color: var(--gold-deep);
+  background: var(--gold-bg);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--r-sm);
+}
+
+/* ---------- 三大板块 ---------- */
+.intro-block {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.intro-block:last-of-type { border-bottom: 0; padding-bottom: 4px; }
+
+.intro-block-no {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--gold-light);
+  background: linear-gradient(var(--grad-angle), var(--red-dark), var(--red));
+  border-radius: var(--r-chip);
+}
+
+.intro-block-body { flex: 1; min-width: 0; }
+
+.intro-block-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--ink);
+}
+
+.intro-block-sub {
+  margin: 3px 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.intro-block-sub b { color: var(--red); }
+
+.intro-block-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.intro-award {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 14px;
+  padding: 12px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--gold-deep);
+  background: var(--gold-bg);
+  border-radius: var(--r-md);
+  border: 1px solid rgba(198, 163, 67, 0.3);
+}
+.intro-award-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--gold-deep);
+}
+.intro-award-ic svg { width: 100%; height: 100%; }
+
+/* ---------- 五步指南 ---------- */
+.intro-step {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.intro-step:last-child { border-bottom: 0; padding-bottom: 2px; }
+
+.intro-step-no {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--red-dark);
+  background: var(--red-bg);
+  border: 1px solid rgba(110, 9, 24, 0.2);
+  border-radius: 50%;
+}
+
+.intro-step-body { flex: 1; min-width: 0; }
+
+.intro-step-title {
+  margin: 0 0 4px;
+  font-family: var(--font-title);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.intro-step-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.intro-step-text b { color: var(--red-dark); }
+
+/* ---------- 使用须知 ---------- */
+.intro-card-tips { background: var(--gold-bg); border-color: rgba(198, 163, 67, 0.35); }
+
+.intro-tips {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--ink);
+}
+.intro-tips li { margin-bottom: 6px; }
+.intro-tips li:last-child { margin-bottom: 0; }
+.intro-tips b { color: var(--red-dark); }
+
+/* ---------- 底部按钮 ---------- */
+.intro-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.intro-btn { flex: 1; }
+
+.intro-footer {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+}
+
+/* ---------- 窄屏微调 ---------- */
+@media (max-width: 360px) {
+  .intro-hero-title { font-size: 23px; letter-spacing: 1px; }
+  .intro-hero { padding: 28px 16px 24px; }
+  .intro-card { padding: 16px 14px; }
+  .intro-block-no { width: 30px; height: 30px; font-size: 13px; }
+}
+
+/* 首页顶部「活动介绍」入口（tabBar 上方小链接） */
+.intro-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px auto 0;
+  padding: 8px 14px;
+  width: fit-content;
+  font-size: 12.5px;
+  color: var(--gold-deep);
+  background: var(--gold-bg);
+  border: 1px solid rgba(198, 163, 67, 0.4);
+  border-radius: var(--r-chip);
+  cursor: pointer;
+}
+.intro-entry:hover { background: var(--gold-pale); }
+.intro-entry:focus-visible {
+  outline: 2px solid var(--red-dark);
+  outline-offset: 2px;
+}
+.intro-entry svg { width: 14px; height: 14px; }
+
+/* 登录页「活动介绍与使用说明」入口（放在底部提示下方） */
+.auth-intro-link {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--gold-deep);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(198, 163, 67, 0.6);
+}
+.auth-intro-link:hover { color: var(--red-dark); border-bottom-color: var(--red-dark); }
+.auth-intro-link:focus-visible {
+  outline: 2px solid var(--red-dark);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}

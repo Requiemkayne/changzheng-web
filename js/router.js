@@ -3,6 +3,7 @@
  *
  * 路由表：
  *   #/login           登录（http 模式未登录时的第一屏；mock 模式含游客体验入口）
+ *   #/intro           活动介绍页（活动主题 / 三大板块 / 网站使用五步，未登录可看）
  *   #/logout          退出（清会话 / 游客态后回 #/login）
  *   #/                 首页（路线时间轴）
  *   #/node/{code}      节点详情
@@ -22,12 +23,13 @@
   let currentView = null
   let currentCleanup = null
 
-  const TAB_OF = { home: 'home', node: 'home', quiz: 'home', result: 'home', map: 'map', profile: 'profile', settings: 'profile', messages: 'profile', contest: 'profile', leaderboard: 'profile' }
+  const TAB_OF = { intro: null, home: 'home', node: 'home', quiz: 'home', result: 'home', map: 'map', profile: 'profile', settings: 'profile', messages: 'profile', contest: 'profile', leaderboard: 'profile' }
 
   function parseHash() {
     const segs = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
     if (!segs.length) return { name: 'home', params: {} }
-    if (segs[0] === 'login') return { name: 'login', params: {} }
+    if (segs[0] === 'intro') return { name: 'intro', params: {} }
+  if (segs[0] === 'login') return { name: 'login', params: {} }
     if (segs[0] === 'logout') return { name: 'logout', params: {} }
     if (segs[0] === 'node' && segs[1]) return { name: 'node', params: { code: segs[1] } }
     if (segs[0] === 'quiz' && segs[1]) {
@@ -106,8 +108,9 @@
     if (name === 'home' && isFirstVisit()) {
       name = 'journey'
     }
-    // 路由守卫：http 模式未登录 → 登录页（登录页为第一屏；叙事页可自由浏览）
-    if (!config.USE_MOCK && !api.isLoggedIn() && name !== 'login' && name !== 'journey') {
+    // 路由守卫：http 模式未登录 → 登录页
+    // （登录页为第一屏；叙事页与活动介绍页可自由浏览，不需要账号）
+    if (!config.USE_MOCK && !api.isLoggedIn() && name !== 'login' && name !== 'journey' && name !== 'intro') {
       name = 'login'
       params = {}
     }
