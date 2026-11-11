@@ -251,7 +251,8 @@
           { text: '退出', primary: true, onClick: () => {
             api.logout().then(() => {
               UI.toast('已退出')
-              // 重载后 config 重新判定：没令牌 → 游客模式
+              // 先回首页再重载，避免重载后停在需要登录的页面
+              location.hash = '#/'
               location.reload()
             })
           }}

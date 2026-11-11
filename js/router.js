@@ -71,8 +71,8 @@
         '<div class="page-center">' + root.CZ_UI.icon('lantern', 'page-center-icon') + '<div>正在退出…</div></div>'
       api.logout().then(() => {
         root.CZ_UI.toast('已退出')
-        // 必须真重载：config.USE_MOCK 是页面加载时判定的，
-        // 只换 hash 的话会停在「后端模式但没令牌」的尴尬状态
+        // 先回首页再重载，避免重载后停在需要登录的页面（会再触发 401）
+        location.hash = '#/'
         location.reload()
       })
       return
@@ -113,9 +113,12 @@
   window.addEventListener('DOMContentLoaded', render)
 
   // 会话失效/未登录（api.js 在 401 时派发）→ 引导去登录页
+  // 401 只处理一次：避免「重载 → 某页再 401 → 再重载」的循环把页面卡死
+  let unauthorizedReloaded = false
   window.addEventListener('cz:unauthorized', () => {
+    if (unauthorizedReloaded) return
+    unauthorizedReloaded = true
     if (root.CZ_UI) root.CZ_UI.toast('登录已失效，请重新登录')
-    // 令牌已被 api 清掉，重载一次让 config 切回游客模式（否则仍按后端模式跑）
     location.reload()
   })
 

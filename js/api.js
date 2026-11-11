@@ -219,9 +219,12 @@
               // 只有鉴权类错误码才做全局登出，否则会把正在改密码/登录的人踢回登录页。
               const AUTH_FAIL_CODES = { AUTH_REQUIRED: 1, UNAUTHORIZED: 1, SESSION_EXPIRED: 1, TOKEN_INVALID: 1 }
               const isAuthEndpoint = /^(login|register)$/.test(String(path || '').split('?')[0])
+              // 再加一条：本来就没令牌（游客）时的 401 不是「会话失效」，
+              // 不该触发全局登出与页面重载，否则游客一进需要登录的页面就被打回重载。
               const sessionExpired = res.status === 401 &&
                 !isAuthEndpoint &&
-                (AUTH_FAIL_CODES[err.code] === 1 || !err.code)
+                (AUTH_FAIL_CODES[err.code] === 1 || !err.code) &&
+                !!getToken()
               if (sessionExpired) {
                 setToken('') // 令牌失效，本地登出
                 if (typeof window !== 'undefined') {
@@ -445,6 +448,10 @@ function getProgress() {
 
   /** 当前用户信息（未登录抛 AUTH_REQUIRED） */
   function me() {
+    // 游客（本地数据模式）没有服务端账号：直接拒绝，不发请求。
+    // 否则游客模式下调用 me() 会拿到 401 → 触发 cz:unauthorized →
+    // router 重载页面 → 再调 me() → 再 401 ……无限循环把页面卡死。
+    if (config.USE_MOCK) return Promise.reject(apiError('GUEST_MODE', '游客模式没有账号信息'))
     return http('me').then(r => r.user)
   }
 
