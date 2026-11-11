@@ -288,7 +288,14 @@
       if (backBtn) backBtn.addEventListener('click', () => {
         UI.dialog('退出竞赛？', '本场进度不会保存，已答的题会作废。', [
           { text: '继续答题', primary: false, onClick: () => {} },
-          { text: '退出竞赛', primary: true, onClick: () => { stopTimer(); location.hash = '#/contest' } }
+          { text: '退出竞赛', primary: true, onClick: () => {
+            stopTimer()
+            // 注意：答题态本身就在 #/contest，把 hash 再设成 #/contest 不会触发
+            // hashchange，页面不会重渲染 —— 表现就是「点退出没反应」。
+            // 这里用 refresh() 强制重渲染回竞赛介绍页；没有兜底时退回 #/。
+            if (root.CZ_ROUTER && root.CZ_ROUTER.refresh) root.CZ_ROUTER.refresh()
+            else location.hash = '#/'
+          } }
         ])
       })
 
