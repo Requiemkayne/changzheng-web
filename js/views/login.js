@@ -59,8 +59,7 @@
                   : '') +
               '</form>' +
               '<div class="login-tip">' +
-                (isMock ? '游客体验无需账号 · 进度保存在本机浏览器' : '打卡进度云端保存 · 换设备不丢失' +
-                '<a class="auth-intro-link" href="#/intro">活动介绍与使用说明</a>') +
+                (isMock ? '游客体验无需账号 · 进度保存在本机浏览器' : '打卡进度云端保存 · 换设备不丢失') +
               '</div>' +
             '</div>' +
             '<div class="login-footer">不 忘 初 心 · 牢 记 使 命</div>' +
