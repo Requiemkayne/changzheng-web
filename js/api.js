@@ -771,6 +771,11 @@ function getProgress() {
   /** 排行榜：total 累计总分 / best 单场最佳（mock 只有本机成绩） */
   function contestLeaderboard(type) {
     if (config.USE_MOCK) {
+      // 游客的成绩不进排行榜：本机数据只用于自己看结果，
+      // 不参与排名统计，避免「打开排行榜发现自己是第一名」的误解。
+      if (isGuest()) {
+        return Promise.resolve({ ok: true, type: type === 'best' ? 'best' : 'total', list: [], myRank: null, guest: true })
+      }
       const done = mockContests().filter(c => c.status === 'done')
       const score = type === 'best'
         ? done.reduce((s, c) => Math.max(s, c.score), 0)
@@ -791,6 +796,10 @@ function getProgress() {
   /** 总分榜：全部节点答题 best 之和，前 50 名 + 我的名次 */
   function challengeLeaderboard() {
     if (config.USE_MOCK) {
+      // 游客成绩不计入总分榜（与竞赛榜一致）
+      if (isGuest()) {
+        return Promise.resolve({ ok: true, list: [], myRank: null, guest: true })
+      }
       return getConfig().then(cfg => {
         return getNodes().then(nodes => {
           const p = mockProgress()

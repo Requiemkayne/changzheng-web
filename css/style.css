@@ -3219,3 +3219,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   border-left: 3px solid var(--gold);
   border-radius: var(--r-sm);
 }
+
+/* 排行榜空态里的「去登录上榜」按钮（游客专用） */
+.lb-empty-login {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 20px;
+  font-size: 13px;
+  text-decoration: none;
+}

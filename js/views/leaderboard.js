@@ -62,15 +62,18 @@
 
     const empty = r.list.length
       ? ''
-      : '<div class="lb-empty">' +
-          '<div class="lb-empty-ic">' + UI.icon('medal') + '</div>' +
-          '<div>榜单虚位以待</div>' +
-          '<div class="lb-empty-sub">' +
-          (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
-            ? '游客可提前体验竞赛，来抢占榜首'
-            : '毕业解锁竞赛后，来抢占榜首') +
-        '</div>' +
-        '</div>'
+      : (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
+          ? '<div class="lb-empty">' +
+              '<div class="lb-empty-ic">' + UI.icon('medal') + '</div>' +
+              '<div>游客成绩不计入排行榜</div>' +
+              '<div class="lb-empty-sub">你现在的答题与竞赛成绩只保存在这台设备，不参与排名。登录后成绩上云，才能上榜。</div>' +
+              '<a class="btn btn-primary lb-empty-login" href="#/login">去登录上榜</a>' +
+            '</div>'
+          : '<div class="lb-empty">' +
+              '<div class="lb-empty-ic">' + UI.icon('medal') + '</div>' +
+              '<div>榜单虚位以待</div>' +
+              '<div class="lb-empty-sub">毕业解锁竞赛后，来抢占榜首</div>' +
+            '</div>')
 
     const myRank = r.myRank
       ? '<div class="lb-myrank">我的排名：第 <b>' + r.myRank + '</b> 名</div>'
