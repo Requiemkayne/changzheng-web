@@ -3206,3 +3206,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   margin: 0 0 6px;
   text-align: left;
 }
+
+/* ---------- 游客「提前体验」说明条 ---------- */
+.guest-unlock-note {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--gold-deep);
+  background: var(--gold-bg);
+  border: 1px solid rgba(198, 163, 67, 0.4);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--r-sm);
+}

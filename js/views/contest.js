@@ -84,6 +84,9 @@
           '<div class="contest-stat"><div class="contest-stat-num">' + st.totalScore + '</div><div class="contest-stat-label">累计总分</div></div>' +
           '<div class="contest-stat"><div class="contest-stat-num">' + st.bestScore + '</div><div class="contest-stat-label">单场最佳</div></div>' +
         '</div>' +
+        (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest() && !s.graduated
+          ? '<div class="guest-unlock-note">游客可提前体验 · 本场成绩只保存在这台设备，登录后计入云端档案</div>'
+          : '') +
         '<div class="card contest-rule">' +
           '<h2 class="contest-rule-title">竞赛规则</h2>' +
           rows +

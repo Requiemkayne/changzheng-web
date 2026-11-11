@@ -65,7 +65,11 @@
       : '<div class="lb-empty">' +
           '<div class="lb-empty-ic">' + UI.icon('medal') + '</div>' +
           '<div>榜单虚位以待</div>' +
-          '<div class="lb-empty-sub">毕业解锁竞赛后，来抢占榜首</div>' +
+          '<div class="lb-empty-sub">' +
+          (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
+            ? '游客可提前体验竞赛，来抢占榜首'
+            : '毕业解锁竞赛后，来抢占榜首') +
+        '</div>' +
         '</div>'
 
     const myRank = r.myRank

@@ -155,7 +155,7 @@
           '<div class="entry-ic">' + UI.icon('trophy') + '</div>' +
           '<h2 class="entry-name">知识竞赛</h2>' +
           '<div class="entry-sub">' +
-            (isGuest ? '游客可直接挑战' : (graduated ? '来赛一场' : '毕业解锁')) +
+            (isGuest ? '游客可提前体验' : (graduated ? '来赛一场' : '毕业解锁')) +
           '</div>' +
         '</div>' +
         '<div class="card entry-card" id="lb-entry" role="button" tabindex="0">' +

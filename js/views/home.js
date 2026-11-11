@@ -134,21 +134,26 @@
         '</div>'
     }
 
-    // 竞赛入口（毕业解锁后展示）
-    if (graduated) {
+    // 竞赛入口：毕业解锁后正常展示；
+    // 游客（未登录）也能提前体验，所以这里一并展示并在副标题里写明
+    const isGuestUser = !!(root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest())
+    if (graduated || isGuestUser) {
       html +=
         '<div class="entry-grid">' +
           '<div class="card entry-card entry-card-red" id="contest-entry">' +
             '<div class="entry-ic">' + UI.icon('trophy') + '</div>' +
             '<div class="entry-name">知识竞赛</div>' +
-            '<div class="entry-sub">来赛一场</div>' +
+            '<div class="entry-sub">' + (isGuestUser && !graduated ? '游客可提前体验' : '来赛一场') + '</div>' +
           '</div>' +
           '<div class="card entry-card" id="lb-entry">' +
             '<div class="entry-ic">' + UI.icon('medal') + '</div>' +
             '<div class="entry-name">排行榜</div>' +
-            '<div class="entry-sub">谁是先锋</div>' +
+            '<div class="entry-sub">' + (isGuestUser && !graduated ? '游客可提前体验' : '谁是先锋') + '</div>' +
           '</div>' +
-        '</div>'
+        '</div>' +
+        (isGuestUser && !graduated
+          ? '<div class="guest-unlock-note">竞赛与排行榜原本需要毕业才解锁 · 游客模式下可提前体验，成绩只保存在这台设备</div>'
+          : '')
     }
 
     html += '</div>'
