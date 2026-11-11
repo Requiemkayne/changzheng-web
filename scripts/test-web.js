@@ -213,11 +213,12 @@ async function chain() {
   assert.strictEqual(r.error, 'NOT_CHECKED_IN')
   ok('未打卡取题被拒（NOT_CHECKED_IN）')
 
-  // final 未全打卡被拒
+  // 游客（mock 模式 = 未登录游客）可以直接进综合练习，不要求先打卡全部节点；
+  // 登录用户仍由服务端按「全部打卡后才解锁」把关（server/game.js）。
   r = await api.getQuiz('final')
-  assert.strictEqual(r.ok, false)
-  assert.strictEqual(r.error, 'NOT_ALL_CHECKED_IN')
-  ok('final 未解锁被拒（NOT_ALL_CHECKED_IN）')
+  assert.strictEqual(r.ok, true, '期望游客可直接取到综合练习题，实际 ' + JSON.stringify(r).slice(0, 120))
+  assert(r.questions && r.questions.length > 0, '期望游客取到题目，实际题数 ' + (r.questions ? r.questions.length : 0))
+  ok('final 游客可提前进入（不要求全打卡）')
 
   // 依次打卡 11 节点
   for (const n of nodes) {

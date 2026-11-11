@@ -166,7 +166,9 @@
         '<div class="card entry-card" id="practice-entry" role="button" tabindex="0">' +
           '<div class="entry-ic">' + UI.icon('replay') + '</div>' +
           '<h2 class="entry-name">综合练习</h2>' +
-          '<div class="entry-sub">11 个节点随机 10 题 · 限时 3 分钟</div>' +
+          '<div class="entry-sub">' +
+            (isGuest ? '游客可提前体验' : '11 个节点随机 10 题 · 限时 3 分钟') +
+          '</div>' +
         '</div>' +
       '</div>' +
 

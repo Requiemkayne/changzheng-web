@@ -528,7 +528,12 @@ function getProgress() {
             }
           }
           // mode === final
-          if (states.finalState === 'locked') return { ok: false, error: 'NOT_ALL_CHECKED_IN' }
+          // 游客（未登录）直接可练：不要求先打卡全部 11 个节点；
+          // 登录用户仍按后端规则「全部打卡后才解锁」。
+          const guestNow = isGuest()
+          if (states.finalState === 'locked' && !guestNow) {
+            return { ok: false, error: 'NOT_ALL_CHECKED_IN' }
+          }
           // 题目来源改为 11 个节点的关卡题（覆盖全部知识点），不再用 final 占位题
           const pool = mockQuestions.filter(q => q.nodeCode !== 'final' && q.status === 'published')
           const n = Math.min(cfg.finalExam.questionCount, pool.length)
