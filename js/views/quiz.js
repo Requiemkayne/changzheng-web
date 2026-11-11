@@ -159,7 +159,7 @@
           '<button type="button" class="back-link">‹ 退出答题</button>' +
           '<div class="quiz-head">' +
             (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
-              ? '<div class="guest-quiz-hint guest-quiz-hint-top">未登录 · 本次答题成绩不会保存</div>'
+              ? '<div class="guest-quiz-hint guest-quiz-hint-top">未登录 · 本次答题成绩不会保存，也不计入排行榜</div>'
               : '') +
             '<div class="quiz-title">' + F.escapeHtml(meta.title) + '</div>' +
             '<div class="quiz-sub">' + F.escapeHtml(meta.subtitle) + '</div>' +
@@ -377,6 +377,9 @@
             '<h1 class="result-title">' + (r.passed ? '恭喜通关' : '差一点，再试一次') + '</h1>' +
             '<div class="result-score" role="img" aria-label="本场得分 ' + r.score + ' 分"><span class="score-num">' + r.score + '</span><span class="score-unit">分</span></div>' +
             '<div class="result-detail">答对 ' + r.correctCount + ' / ' + r.total + ' 题 · 历史最佳 ' + r.best + ' 分 · 第 ' + r.attempts + ' 次挑战</div>' +
+            (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
+              ? '<div class="guest-result-note">未登录 · 本次成绩不计入排行榜，也不保存</div>'
+              : '') +
           '</div>' +
           cert +
           '<div class="card review">' +

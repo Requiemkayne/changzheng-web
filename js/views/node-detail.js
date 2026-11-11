@@ -208,7 +208,7 @@
         '<div class="checkin-done-text">' + (passed ? '本节点已通关' : '已到达打卡') + '</div>' +
         '<div class="checkin-done-sub">' + (passed ? '历史最佳 ' + st.quizBest + ' 分' : '完成答题即可通关本节点') + '</div>' +
         '<div class="quiz-actions">' +
-          (isGuest ? '<div class="guest-quiz-hint">未登录 · 答题成绩不会保存</div>' : '') +
+          (isGuest ? '<div class="guest-quiz-hint">未登录 · 答题成绩不会保存，也不计入排行榜</div>' : '') +
           '<button class="btn btn-primary" id="go-quiz">' + (passed ? '再次挑战' : '挑战答题') + '</button>' +
         '</div>' +
         '</div>'

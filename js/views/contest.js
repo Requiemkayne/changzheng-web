@@ -256,7 +256,7 @@
         '<button type="button" class="back-link">‹ 退出竞赛</button>' +
         '<div class="quiz-head">' +
           (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
-            ? '<div class="guest-quiz-hint guest-quiz-hint-top">未登录 · 本次竞赛成绩不会保存</div>'
+            ? '<div class="guest-quiz-hint guest-quiz-hint-top">未登录 · 本次竞赛成绩不会保存，也不计入排行榜</div>'
             : '') +
           '<h1 class="quiz-title">' + F.escapeHtml(r.meta.title) + '</h1>' +
           '<div class="quiz-sub">' + F.escapeHtml(r.meta.subtitle) + '</div>' +
@@ -385,6 +385,9 @@
           '<h1 class="result-title">竞赛完成</h1>' +
           '<div class="result-score" role="img" aria-label="本场得分 ' + r.score + ' 分"><span class="score-num">' + r.score + '</span><span class="score-unit">分</span></div>' +
           '<div class="result-detail">答对 ' + r.correctCount + ' / ' + r.total + ' 题 · 累计 ' + st.totalScore + ' 分 · 单场最佳 ' + st.bestScore + ' 分</div>' +
+          (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
+            ? '<div class="guest-result-note">未登录 · 本场成绩不计入排行榜，也不保存</div>'
+            : '') +
         '</div>' +
         '<div class="card review">' +
           '<h2 class="review-title">答题解析</h2>' +

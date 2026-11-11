@@ -3228,3 +3228,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   font-size: 13px;
   text-decoration: none;
 }
+
+/* 结果页里的「未登录 · 不计入排行榜」声明 */
+.guest-result-note {
+  margin-top: 10px;
+  padding: 6px 12px;
+  display: inline-block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--gold-light);
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(232, 200, 106, 0.4);
+  border-radius: var(--r-chip);
+}
