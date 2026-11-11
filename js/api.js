@@ -140,13 +140,18 @@
    * 此时用本地游客态代替登录态，避免登录页成为死胡同。
    */
   function isGuest() {
-    return !!(config.USE_MOCK && storeGet(STORAGE_GUEST))
+    // 游客 = 本地数据模式 + 没有登录令牌。
+    // 早先靠 localStorage 里的 cz_guest 标记，现在「没登录就是游客」，
+    // 打开网站即可体验全部功能，不需要再点一次「游客体验」。
+    return !!(config.USE_MOCK && !getToken())
   }
 
-  /** 进入游客体验：写本地游客态（不碰打卡进度，进度行为保持不变） */
+  /**
+   * 兼容旧链接：现在「没登录就是游客」，这个调用只是空操作。
+   * 保留它是因为登录页里可能还有老按钮/老书签引用。
+   */
   function guestLogin() {
-    if (!config.USE_MOCK) return Promise.reject(new Error('仅静态托管（游客体验）模式可用'))
-    storeSet(STORAGE_GUEST, { nickname: '游客', time: Date.now() })
+    if (!config.USE_MOCK) return Promise.reject(new Error('当前已是后端模式，请直接登录'))
     return Promise.resolve({ ok: true, guest: true, user: { nickname: '游客' } })
   }
 
@@ -360,16 +365,34 @@ function getProgress() {
     })
   }
 
-  /** 退出：吊销服务端会话 + 清本地令牌（网络失败也本地登出）；mock 模式只清游客态 */
+  /**
+   * 退出：吊销服务端会话 + 清本地令牌，并把本机的游客进度一起清掉。
+   * 用户要求「退出后重新登录数据不会保存」——这里指游客那份本地数据：
+   * 退出时一并删除，下次进来不会带着上一轮的游客成绩。
+   */
   function logout() {
-    if (config.USE_MOCK) {
+    const clearLocal = () => {
       storeRemove(STORAGE_GUEST)
+      storeRemove(STORAGE_PROGRESS)
+      storeRemove(STORAGE_CHECKINS)
+      try { storeRemove(STORAGE_CONTESTS) } catch (e) { /* 常量在后面定义，忽略 */ }
+    }
+    if (config.USE_MOCK) {
+      clearLocal()
       return Promise.resolve({ ok: true })
     }
     return http('logout', {}).catch(() => ({ ok: true })).then(r => {
       setToken('')
+      clearLocal()
       return r
     })
+  }
+
+  /** 清掉本机游客数据（登录成功后调用，避免游客成绩串到正式账号） */
+  function clearGuestData() {
+    storeRemove(STORAGE_GUEST)
+    storeRemove(STORAGE_PROGRESS)
+    storeRemove(STORAGE_CHECKINS)
   }
 
   /** 当前学生名单信息（学号 / 姓名 / 班级），未登记时返回 null */
@@ -423,31 +446,6 @@ function getProgress() {
   /** 当前用户信息（未登录抛 AUTH_REQUIRED） */
   function me() {
     return http('me').then(r => r.user)
-  }
-
-  /**
-   * 开发开关：静默登录演示账号（config.DEV_AUTO_LOGIN），用于「屏蔽登录页」
-   * 首次运行账号不存在 → 自动注册；已存在（409 USERNAME_TAKEN）→ 直接登录
-   * 仅 router 启动时调用一次，不参与正常业务
-   */
-  function devLogin() {
-    const acc = config.DEV_AUTO_LOGIN
-    if (!acc) return Promise.reject(new Error('未配置 DEV_AUTO_LOGIN'))
-    if (config.USE_MOCK) return Promise.resolve({ ok: true, mock: true })
-    // 先登录：演示账号在绝大多数环境里已经存在。
-    // （早先是「先注册」，但账号规则改成 8 位数字学号后，
-    //  demo 这类非数字账号注册会被 INVALID_USERNAME 拒掉，
-    //  导致 ?demo=1 静默登录失效、直接落到登录页。）
-    return login(acc.username, acc.password)
-      .catch(err => {
-        // 账号不存在时才尝试注册一次（全新部署）
-        if (err && (err.code === 'BAD_CREDENTIALS' || err.code === 'USER_NOT_FOUND')) {
-          return register(acc.username, acc.password, acc.nickname)
-            .then(() => login(acc.username, acc.password))
-            .catch(() => Promise.reject(err))
-        }
-        return Promise.reject(err)
-      })
   }
 
   /* ================= 核心链路（后端 / mock 同构） ================= */
@@ -869,7 +867,6 @@ function getProgress() {
     login,
     logout,
     me,
-    devLogin,
     isLoggedIn,
     isGuest,
     guestLogin,

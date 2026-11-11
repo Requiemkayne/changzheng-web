@@ -5,6 +5,12 @@
  *   ?mock=1 强制 mock / ?mock=0 强制后端（本地静态服务端口也适用，如 http://127.0.0.1:5500）
  *   自动判定：mock 模式 → file:// 双击打开 / GitHub Pages
  *             http 模式 → 通过 node server/server.js 访问（http://localhost:8088）
+ *
+ * 游客模式（本项目的主用法）：
+ *   浏览器里**没有登录令牌**时，自动按本地数据跑（USE_MOCK=true）——
+ *   打卡、答题、综合练习、知识竞赛、我的 全都能用，只是数据只存在这台设备，
+ *   退出或换成登录账号后不会保留。登录成功后页面会重载，重新判定为后端模式。
+ *   想强制走后端（调试 / 自动化）：?mock=0 或 ?http=1。
  */
 ;(function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -31,42 +37,29 @@
     }
   }
 
-  /* ================= 演示免登录（自动登录 demo 账号） =================
-   * 【演示登录必须显式开启】无论本地 / 局域网还是内网穿透域名，
-   * 都必须在 URL 上显式带 ?demo=1 才会自动登录；凭据仍硬编码在前端，
-   * 所以绝不能因为「域名像隧道」就默认放行 —— 否则任何拿到隧道链接的人都等于拿到 demo 账号。
-   *   - 本地 / 局域网（localhost / 127. / 10. / 192.168. / 172.16-31.）→ 需 ?demo=1
-   *   - 内网穿透域名（trycloudflare / ngrok / loca.lt）→ 同样需 ?demo=1
-   *   - 自有公网域名 → 不生效（避免把演示账号暴露到正式站点）
-   * 想强制看登录页：任何地址加 ?login=1（优先级高于 ?demo=1）
-   */
-  let DEV_AUTO_LOGIN = null
-  const HOST = (typeof location !== 'undefined' && location.hostname) || ''
-  const IS_TUNNEL_HOST = /(^|\.)(trycloudflare\.com|ngrok-free\.app|ngrok\.io|loca\.lt)$/.test(HOST)
-  const IS_LOCAL_HOST = HOST === 'localhost' ||
-    /^127\./.test(HOST) ||
-    HOST === '::1' || HOST === '[::1]' ||
-    /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(HOST)
-  if (typeof location !== 'undefined') {
-    const q = new URLSearchParams(location.search)
-    const forceLogin = q.get('login') === '1'
-    const wantDemo = (IS_LOCAL_HOST || IS_TUNNEL_HOST) && q.get('demo') === '1'
-    if (wantDemo && !forceLogin) {
-      DEV_AUTO_LOGIN = { username: 'demo', password: 'demo1234', nickname: '演示用户' }
-    }
+  // 有没有登录令牌：决定「本地数据」还是「后端数据」
+  let HAS_TOKEN = false
+  if (typeof localStorage !== 'undefined') {
+    try { HAS_TOKEN = !!localStorage.getItem('cz_token') } catch (e) { /* 隐私模式等，按未登录处理 */ }
+  }
+
+  // 游客模式：没登录就直接用本地数据跑全站，不再把人拦在登录页
+  // （?mock=0 / ?http=1 显式要求后端时不转，方便调试与自动化测试）
+  // 必须要求 localStorage 存在：Node / vm 测试环境没有它，
+  // 否则「127.0.0.1 默认走后端」这类既有契约会被误判成游客。
+  if (typeof location !== 'undefined' && typeof localStorage !== 'undefined' && !USE_MOCK) {
+    const q2 = new URLSearchParams(location.search)
+    const forceBackend = q2.get('mock') === '0' || q2.get('http') === '1'
+    if (!forceBackend && !HAS_TOKEN) USE_MOCK = true
   }
 
   return {
     USE_MOCK: USE_MOCK,
     API_BASE: '',            // 后端接口根地址（'' = 同源；后端部署他处时填 http://ip:port）
     CACHE_TTL: 10 * 60 * 1000,
-    DEV_AUTO_LOGIN: DEV_AUTO_LOGIN,  // 见上方说明，默认关闭
 
-    // ?demo=1 视为「强制进入演示」：即使当前登录着别的账号，也切到演示账号。
-    // 用于「打开链接就应该是全通关状态」的演示场景。
-    DEMO_FORCE: (typeof location !== 'undefined') &&
-      ((/^127\./.test(HOST) || HOST === 'localhost' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(HOST) || IS_TUNNEL_HOST) &&
-       new URLSearchParams(location.search).get('demo') === '1' &&
-       new URLSearchParams(location.search).get('login') !== '1')
+    // 游客模式：本地数据 + 没有登录令牌。
+    // 视图用它决定「我的」页显示游客身份、答题前弹不保存提示。
+    GUEST: USE_MOCK && !HAS_TOKEN
   }
 })

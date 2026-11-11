@@ -594,32 +594,47 @@ async function chain() {
   }
   const TUNNEL = { hostname: 'abc-def.trycloudflare.com', protocol: 'https:' }
 
-  // ①【行为】隧道域名不再无条件自动登录，必须显式 ?demo=1
-  const tunnelBare = runConfig({ search: '', hostname: TUNNEL.hostname, protocol: TUNNEL.protocol })
-  assert.strictEqual(tunnelBare.DEV_AUTO_LOGIN, null,
-    '期望 隧道域名（trycloudflare）不带任何参数时 DEV_AUTO_LOGIN=null（凭据硬编码在前端，域名像隧道不等于可放行），实际 ' +
-    JSON.stringify(tunnelBare.DEV_AUTO_LOGIN) + ' @ ' + cfgAt('const wantDemo'))
-  const tunnelDemo = runConfig({ search: '?demo=1', hostname: TUNNEL.hostname, protocol: TUNNEL.protocol })
-  assert(tunnelDemo.DEV_AUTO_LOGIN && tunnelDemo.DEV_AUTO_LOGIN.username === 'demo',
-    '期望 隧道域名 + ?demo=1 → DEV_AUTO_LOGIN 非空（username=demo），实际 ' +
-    JSON.stringify(tunnelDemo.DEV_AUTO_LOGIN) + ' @ ' + cfgAt('const wantDemo'))
-  assert.strictEqual(runConfig({ search: '?demo=1&login=1', hostname: TUNNEL.hostname, protocol: TUNNEL.protocol }).DEV_AUTO_LOGIN, null,
-    '期望 ?demo=1&login=1 → DEV_AUTO_LOGIN=null（?login=1 优先关掉演示登录），实际仍自动登录 @ ' +
-    cfgAt('if (wantDemo && !forceLogin)'))
-  assert.strictEqual(runConfig({ search: '?demo=1', hostname: 'changzheng.example.com', protocol: 'https:' }).DEV_AUTO_LOGIN, null,
-    '期望 自有公网域名 + ?demo=1 → DEV_AUTO_LOGIN=null（不把演示账号暴露到正式站点），实际仍自动登录 @ ' +
-    cfgAt('const IS_TUNNEL_HOST'))
-  ok('config.js 行为：隧道域名不再无条件自动登录（裸访问 null / ?demo=1 生效 / ?login=1 优先关闭 / 公网域名不生效）')
+  // ①【行为】免登录演示已删除（用户要求）：config 不再暴露 DEV_AUTO_LOGIN / DEMO_FORCE
+  const bareCfg = runConfig({ search: '', hostname: TUNNEL.hostname, protocol: TUNNEL.protocol })
+  assert.strictEqual(bareCfg.DEV_AUTO_LOGIN, undefined,
+    '期望 config 不再提供 DEV_AUTO_LOGIN（免登录演示已删除，改为游客模式），实际 ' +
+    JSON.stringify(bareCfg.DEV_AUTO_LOGIN) + ' @ ' + cfgAt('return {'))
+  assert.strictEqual(bareCfg.DEMO_FORCE, undefined,
+    '期望 config 不再提供 DEMO_FORCE（?demo=1 已移除），实际 ' + JSON.stringify(bareCfg.DEMO_FORCE) +
+    ' @ ' + cfgAt('return {'))
+  const demoCfg = runConfig({ search: '?demo=1', hostname: TUNNEL.hostname, protocol: TUNNEL.protocol })
+  assert.strictEqual(demoCfg.DEV_AUTO_LOGIN, undefined,
+    '期望 ?demo=1 不再是特殊入口（不再自动登录演示账号），实际 ' + JSON.stringify(demoCfg.DEV_AUTO_LOGIN))
+  ok('config.js 行为：免登录演示（?demo=1 / DEV_AUTO_LOGIN / DEMO_FORCE）已彻底移除')
 
-  // ②【行为】本地与局域网同样只认显式 ?demo=1
-  const localDemo = runConfig({ search: '?demo=1', hostname: '192.168.1.7', protocol: 'http:' })
-  assert(localDemo.DEV_AUTO_LOGIN && localDemo.DEV_AUTO_LOGIN.username === 'demo',
-    '期望 局域网 192.168.1.7 + ?demo=1 → DEV_AUTO_LOGIN 非空，实际 ' + JSON.stringify(localDemo.DEV_AUTO_LOGIN) +
-    ' @ ' + cfgAt('const IS_LOCAL_HOST'))
-  assert.strictEqual(runConfig({ search: '', hostname: 'localhost', protocol: 'http:' }).DEV_AUTO_LOGIN, null,
-    '期望 本地 localhost 不带 ?demo=1 → DEV_AUTO_LOGIN=null，实际 ' +
-    JSON.stringify(runConfig({ search: '', hostname: 'localhost', protocol: 'http:' }).DEV_AUTO_LOGIN) + ' @ ' + cfgAt('const wantDemo'))
-  ok('config.js 行为：本地 / 局域网同样只认显式 ?demo=1')
+  // ②【行为】没登录 = 游客：浏览器里有 localStorage 且无令牌时 USE_MOCK=true
+  //     （vm 沙箱里显式注入一个空 localStorage，模拟真实浏览器首次访问）
+  function runConfigWithStorage(loc, storage) {
+    const ctx = { location: loc, URLSearchParams: URLSearchParams, localStorage: storage }
+    ctx.self = ctx
+    vm.createContext(ctx)
+    vm.runInContext(cfgSrc, ctx)
+    return ctx.CZ_CONFIG
+  }
+  const emptyStore = { getItem: function () { return null }, setItem: function () {}, removeItem: function () {} }
+  const tokenStore = { getItem: function (k) { return k === 'cz_token' ? 'fake-token' : null }, setItem: function () {}, removeItem: function () {} }
+
+  const guestCfg = runConfigWithStorage({ search: '', hostname: '127.0.0.1', protocol: 'http:' }, emptyStore)
+  assert.strictEqual(guestCfg.USE_MOCK, true,
+    '期望 浏览器未登录（无 cz_token）→ USE_MOCK=true 走游客模式，实际 ' + guestCfg.USE_MOCK)
+  assert.strictEqual(guestCfg.GUEST, true,
+    '期望 未登录时 GUEST=true（视图据此显示游客身份），实际 ' + guestCfg.GUEST)
+
+  const loggedCfg = runConfigWithStorage({ search: '', hostname: '127.0.0.1', protocol: 'http:' }, tokenStore)
+  assert.strictEqual(loggedCfg.USE_MOCK, false,
+    '期望 有会话令牌 → USE_MOCK=false 走后端，实际 ' + loggedCfg.USE_MOCK)
+  assert.strictEqual(loggedCfg.GUEST, false,
+    '期望 已登录时 GUEST=false，实际 ' + loggedCfg.GUEST)
+
+  const forcedCfg = runConfigWithStorage({ search: '?mock=0', hostname: '127.0.0.1', protocol: 'http:' }, emptyStore)
+  assert.strictEqual(forcedCfg.USE_MOCK, false,
+    '期望 ?mock=0 显式要求后端时不被游客模式覆盖（调试与自动化要用），实际 ' + forcedCfg.USE_MOCK)
+  ok('config.js 行为：未登录 → 游客模式；有令牌 → 后端；?mock=0 不被覆盖')
 
   // ③【行为】?mock=1 / ?mock=0 强制覆盖 file:// 与 *.github.io 自动判定
   const mockCases = [

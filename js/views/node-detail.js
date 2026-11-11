@@ -239,6 +239,11 @@
     const quizBtn = rootEl.querySelector('#go-quiz')
     if (quizBtn) {
       quizBtn.addEventListener('click', () => {
+        // 游客（未登录）也能答题，但要先说清成绩不会保存
+        if (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()) {
+          const go = window.confirm('你还没有登录。\n\n游客模式可以答题，但结果不会保存，退出后重新进来就没了。\n\n继续答题吗？')
+          if (!go) return
+        }
         location.hash = '#/quiz/node/' + node.code
       })
     }

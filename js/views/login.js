@@ -54,12 +54,9 @@
                   '<div class="form-error" id="forgot-error"></div>' +
                 '</div>' +
                 '<button class="btn btn-primary" type="submit" id="auth-submit">登 录</button>' +
-                (isMock
-                  ? '<button class="btn btn-ghost action-gap" type="button" id="guest-entry">游客体验 · 先随便看看</button>'
-                  : '') +
               '</form>' +
               '<div class="login-tip">' +
-                (isMock ? '游客体验无需账号 · 进度保存在本机浏览器' : '打卡进度云端保存 · 换设备不丢失') +
+                (isMock ? '未登录也可以先用 · 但成绩只存在这台设备' : '打卡进度云端保存 · 换设备不丢失') +
               '</div>' +
             '</div>' +
             '<div class="login-footer">不 忘 初 心 · 牢 记 使 命</div>' +
@@ -199,12 +196,11 @@
 
         action.then(r => {
           UI.toast(mode === 'login' ? '欢迎回来，' + F.escapeHtml(r.user.nickname) : '注册成功')
-          // 进入首页：hash 已为 #/ 时 hashchange 不触发，直接强制重渲染
-          if (location.hash === '' || location.hash === '#' || location.hash === '#/') {
-            root.CZ_ROUTER.refresh()
-          } else {
-            location.hash = '#/'
-          }
+          // 登录后要把「游客那套本机数据」清掉，避免和云端进度混在一起；
+          // 然后整页重载 —— config.USE_MOCK 是在页面加载时判定的，
+          // 不重载就还在用本地数据。
+          try { api.clearGuestData() } catch (e) { /* 老版本 api 没有这个方法，忽略 */ }
+          setTimeout(() => { location.replace(location.pathname + location.search + '#/') }, 300)
         }).catch(err => {
           console.error('认证失败', err)
           errorEl.textContent = err.message || '操作失败，请重试'

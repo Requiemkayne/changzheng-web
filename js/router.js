@@ -62,30 +62,9 @@
     } catch (e) { return true }
   }
 
-  // ★ 开发开关（config.DEV_AUTO_LOGIN）：进入页面前静默登录演示账号，屏蔽登录页
-  let demoLoginTried = false
-  function ensureDemoLogin() {
-    if (!config.DEV_AUTO_LOGIN || demoLoginTried) return null
-    // 普通场景：已登录就不再切账号；
-    // 但 ?demo=1 是「强制进演示」，即使当前登录着别的账号也要切到 demo，
-    // 否则用户会看到自己账号的部分进度，误以为演示没全通关。
-    if (!config.DEMO_FORCE && api.isLoggedIn()) return null
-    demoLoginTried = true
-    return api.devLogin()
-  }
-
   function render() {
-    // 演示账号：未登录则先静默登录，成功/失败后再渲染（失败回落登录页，只尝试一次）
-    const pending = ensureDemoLogin()
-    if (pending) {
-      pending.then(() => render(), err => {
-        console.warn('[dev] 演示账号自动登录失败，回落登录页：', err && err.message)
-        render()
-      })
-      return
-    }
     let { name, params } = parseHash()
-    // 退出（#/logout）：清会话 / 游客态后回登录页
+    // 退出（#/logout）：清会话 / 本机游客数据后回登录页
     if (name === 'logout') {
       document.getElementById('tabbar').style.display = 'none'
       document.getElementById('app').innerHTML =
@@ -96,9 +75,10 @@
       })
       return
     }
-    // 演示账号开启时（config.DEV_AUTO_LOGIN），http 模式已登录则 #/login 视为首页；
-    // mock 模式不做此重定向：#/login 是访客的入口页，页内有「游客体验」出口（js/views/login.js）
-    if (name === 'login' && !config.USE_MOCK && config.DEV_AUTO_LOGIN && api.isLoggedIn()) {
+    // 已登录（真账号，不是游客）还点「登录页」→ 直接回首页
+    // 游客的 isLoggedIn() 也是 true（本地数据模式），不能用它判断，
+    // 否则游客点「登录」会被弹回首页，永远进不去登录表单。
+    if (name === 'login' && api.isLoggedIn() && !api.isGuest()) {
       name = 'home'
       params = {}
     }
@@ -106,11 +86,10 @@
     if (name === 'home' && isFirstVisit()) {
       name = 'journey'
     }
-    // 路由守卫：http 模式未登录 → 登录页（登录页为第一屏；叙事页可自由浏览）
-    if (!config.USE_MOCK && !api.isLoggedIn() && name !== 'login' && name !== 'journey') {
-      name = 'login'
-      params = {}
-    }
+    // 路由守卫：**不再拦截未登录**。
+    // 没登录 = 游客模式（config.USE_MOCK 自动为 true，数据存本机），
+    // 全站功能都能点，只在答题前提示「结果不保存」。「我的」页里有登录入口。
+    // 想主动看登录页：任何地址加 ?login=1。
     const view = VIEWS[name]
     if (!view) {
       document.getElementById('app').innerHTML = '<div class="page-center">' + root.CZ_UI.icon('lantern', 'page-center-icon') + '<div>页面不存在</div></div>'

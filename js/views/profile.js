@@ -43,8 +43,9 @@
 
   function render(rootEl, cfg, nodes, progress, checkins, user) {
     const states = progressUtil.computeStates(nodes, progress, cfg)
-    // 已取消昵称：标题直接显示 8 位学号（mock 模式没有学号，兜底为「长征战士」）
-    const nickname = user ? user.username : (progress.nickname || '长征战士')
+    // 未登录 = 游客：名字显示「游客」，旁边给一个登录按钮
+    const isGuest = !user
+    const nickname = user ? user.username : '游客'
     const graduated = states.finalState === 'passed'
     const grad = states.graduation || { avgScore: 0, passScore: 70, ready: false }
     const certSub = graduated
@@ -97,8 +98,8 @@
       foot = '<div class="empty" style="padding:24px 0">还没有足迹，去路线页开始长征吧</div>'
     }
 
-    const editHint = config.USE_MOCK
-      ? '游客体验 · 长按重置进度（调试用）'
+    const editHint = isGuest
+      ? '未登录 · 打卡与成绩只保存在这台设备'
       : '学号 ' + F.escapeHtml(user.username)
     // 设置 / 退出登录收进右上角齿轮；消息收进右上角信封
 
@@ -107,7 +108,12 @@
       '<div class="card user-card" id="user-card">' +
         '<div class="avatar">' + UI.icon('star') + '</div>' +
         '<div style="flex:1;min-width:0">' +
-          '<h1 class="user-name" id="user-name">' + F.escapeHtml(nickname) + '</h1>' +
+          '<div class="user-name-row">' +
+            '<h1 class="user-name" id="user-name">' + F.escapeHtml(nickname) + '</h1>' +
+            (isGuest
+              ? '<button class="guest-login-btn" id="guest-login" type="button">登 录</button>'
+              : '') +
+          '</div>' +
           '<div class="user-edit-hint" id="user-card-action">' + editHint + '</div>' +
         '</div>' +
         '<div class="user-tools">' +
@@ -197,6 +203,17 @@
 
   function bind(rootEl, cfg, nodes, progress, checkins, states, user) {
 
+    const userCard = rootEl.querySelector('#user-card')
+
+    // 游客身份：名字旁的「登录」按钮 → 去登录页
+    const guestLoginBtn = rootEl.querySelector('#guest-login')
+    if (guestLoginBtn) {
+      guestLoginBtn.addEventListener('click', (e) => {
+        e.stopPropagation()
+        location.hash = '#/login'
+      })
+    }
+
     // 右上角两个小图标：消息 / 设置
     const msgEntry = rootEl.querySelector('#messages-entry')
     if (msgEntry) msgEntry.addEventListener('click', () => { location.hash = '#/messages' })
@@ -238,7 +255,7 @@
     }
 
     // 长按重置进度（仅 mock 模式；http 模式数据在服务端，本地清除无效）
-    if (config.USE_MOCK) {
+    if (config.USE_MOCK && userCard) {
       let pressTimer = null
       userCard.addEventListener('pointerdown', () => {
         pressTimer = setTimeout(() => {
