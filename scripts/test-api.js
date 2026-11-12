@@ -782,16 +782,50 @@ async function main() {
       upstreamHits.length === hitsBeforeAnon,
       '实际 ' + r.status + ' ' + JSON.stringify(r.body))
 
-    // 登录后 POST → 仍按原样把 body 与 Cookie 透传（删留言靠 ownerToken）
-    r = await reqRaw(proxyInst.base, 'POST', '/api/comments', { page: 'series-1', content: '测试' }, token1,
+    // 署名改为服务端注入（前端已删掉昵称输入框）：POST body 被重写成
+    // { text, page, name }，name 按登录账号查 students 表拼成「班级 姓名」。
+    // 先给 token1 的账号补一条名单，模拟真实学生
+    const { DatabaseSync: DatabaseSyncStudents } = require('node:sqlite')
+    const dbStu = new DatabaseSyncStudents(DB_FILE)
+    dbStu.prepare('INSERT OR REPLACE INTO students ' +
+      '(student_no, name, class_name, password, status, imported_at, updated_at) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run('2026000001', '韩贻松', '24003', '', 'active', Date.now(), Date.now())
+    dbStu.close()
+
+    const jsonOf = hit => {
+      try { return JSON.parse(hit.body) } catch (e) { return null }
+    }
+
+    // 客户端就算自己塞 name 也没用：署名以会话身份为准
+    r = await reqRaw(proxyInst.base, 'POST', '/api/comments',
+      { page: 'series-1', text: '测试', name: '冒名昵称' }, token1,
       { Cookie: 'tl-comments-own=abc123' })
     const lastHit = upstreamHits[upstreamHits.length - 1]
-    ok('反代透传：已登录 POST body 与 Cookie 都送到上游（删留言靠 ownerToken）',
-      r.status === 200 && !!lastHit && lastHit.method === 'POST' &&
-      lastHit.body.indexOf('测试') >= 0 && lastHit.cookie === 'tl-comments-own=abc123',
-      '实际 ' + r.status + ' hit=' + JSON.stringify(lastHit))
+    const hitBody = lastHit ? jsonOf(lastHit) : null
+    ok('署名注入：POST 转发 body 含 text/page，name 为名单拼出的「班级 姓名」',
+      r.status === 200 && !!hitBody && hitBody.text === '测试' && hitBody.page === 'series-1' &&
+      hitBody.name === '24003 韩贻松',
+      '实际 ' + r.status + ' body=' + (lastHit && lastHit.body))
+    ok('署名注入：客户端自带的 name 被丢弃，也不透传无关字段',
+      !!hitBody && hitBody.name !== '冒名昵称' && !('content' in hitBody),
+      '实际 body=' + (lastHit && lastHit.body))
+    ok('反代透传：Cookie 仍原样送到上游（删留言靠 ownerToken）',
+      !!lastHit && lastHit.method === 'POST' && lastHit.cookie === 'tl-comments-own=abc123',
+      '实际 cookie=' + (lastHit && lastHit.cookie))
     ok('反代透传：带 X-Forwarded-For（上游按 IP 限速 20 条/10 分钟）',
       !!lastHit && lastHit.xff !== '', '实际 xff=' + (lastHit && lastHit.xff))
+
+    // 名单里查不到这个账号（例如还没来得及同步）：回退账号昵称，
+    // 不能让「查不到人」变成 400 把留言卡死
+    const dbStu2 = new DatabaseSyncStudents(DB_FILE)
+    dbStu2.prepare('DELETE FROM students WHERE student_no = ?').run('2026000001')
+    dbStu2.close()
+    r = await reqRaw(proxyInst.base, 'POST', '/api/comments', { page: 'series-2', text: '无名单' }, token1)
+    const fbHit = upstreamHits[upstreamHits.length - 1]
+    const fbBody = fbHit ? jsonOf(fbHit) : null
+    ok('署名注入：名单查不到账号 → 回退账号昵称', r.status === 200 && !!fbBody && fbBody.name === '小测',
+      '实际 ' + r.status + ' body=' + (fbHit && fbHit.body))
 
     // 后台接口永不转发：/api/admin/me 落到主站自己的登录拦截（server/server.js:277），
     // admin.html 在主站也是 404，管理端只能走 8899 直连

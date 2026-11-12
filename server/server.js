@@ -212,8 +212,42 @@ function isCommentsApi(pathname) {
   return pathname === '/api/comments' || pathname.startsWith('/api/comments/')
 }
 
-// 流式透传：后端已自带 CORS，这里只搬运方法/路径/body 与必要的响应头（含 Set-Cookie）
-function proxyComments(req, res, u, user) {
+/* 署名长度上限与留言服务一致：competition-timeline/server/server.js 的 MAX_NAME = 16，
+ * 按 JS 字符串长度（UTF-16 码元）静默 slice，不会回 400。主站在注入前先按同一口径截，
+ * 保证「24003 韩贻松」这类一定完整通过；按码点逐字累加，避免把代理对切成半个字符。 */
+const COMMENT_NAME_MAX = 16
+
+function cutCommentName(v) {
+  const s = String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').trim()
+  let out = ''
+  for (const ch of s) {
+    if (out.length + ch.length > COMMENT_NAME_MAX) break
+    out += ch
+  }
+  return out
+}
+
+/* 留言署名由服务端决定：登录账号在 students 名单里就显示「班级 姓名」，
+ * 名单里没有（或旧库还没建这张表）退回账号昵称，最后才用账号本身。
+ * 学生不再能自己填昵称，前端传上来的 name 一律丢弃。 */
+function commentDisplayName(db, user) {
+  let st = null
+  try {
+    st = db.prepare('SELECT name, class_name FROM students WHERE student_no = ?').get(user.username)
+  } catch (e) {
+    // 旧库没有 students 表：不能让留言跟着一起挂掉，走下面的昵称回退
+    st = null
+  }
+  const cls = st ? String(st.class_name || '').trim() : ''
+  const stuName = st ? String(st.name || '').trim() : ''
+  let display = stuName ? (cls ? cls + ' ' + stuName : stuName) : ''
+  if (!display) display = String(user.nickname || user.username || '')
+  return cutCommentName(display)
+}
+
+// 流式透传：后端已自带 CORS，这里只搬运方法/路径/body 与必要的响应头（含 Set-Cookie）。
+// 唯一例外是已登录的 POST：署名要在服务端注入，得先把请求体读出来重写再转发。
+async function proxyComments(req, res, u, user, db) {
   const headers = {}
   for (const k of ['content-type', 'content-length', 'accept', 'cookie', 'user-agent']) {
     if (req.headers[k]) headers[k] = req.headers[k]
@@ -228,6 +262,26 @@ function proxyComments(req, res, u, user) {
   // 留言服务（8899）只接受主站反代：靠这个内部口令区分「主站转发」与「直连冒名」
   const internalKey = String(process.env.COMMENTS_INTERNAL_KEY || '')
   if (internalKey) headers['x-internal-key'] = internalKey
+
+  // 已登录的 POST：改写 body 再转发。若照旧 req.pipe(upstream)，客户端自带的 name
+  // 会直通上游，谁都能冒充别人——署名只能来自会话身份。
+  let payload = null
+  if (user && req.method === 'POST') {
+    let b
+    try {
+      b = await readBody(req)
+    } catch (e) {
+      const tooLarge = e && e.code === 'BODY_TOO_LARGE'
+      return fail(res, tooLarge ? 413 : 400, tooLarge ? 'BODY_TOO_LARGE' : 'BAD_REQUEST',
+        tooLarge ? '请求内容过大' : '请求格式错误')
+    }
+    const src = (b && typeof b === 'object' && !Array.isArray(b)) ? b : {}
+    // 只搬白名单字段，其余（尤其是 name）全部丢弃
+    payload = JSON.stringify({ text: src.text, page: src.page, name: commentDisplayName(db, user) })
+    headers['content-type'] = 'application/json; charset=utf-8'
+    headers['content-length'] = String(Buffer.byteLength(payload))
+  }
+
   const upstream = http.request({
     host: UPSTREAM_HOST,
     port: UPSTREAM_PORT,
@@ -249,7 +303,8 @@ function proxyComments(req, res, u, user) {
     res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' })
     res.end(JSON.stringify({ ok: false, code: 'COMMENTS_UNAVAILABLE', message: '留言服务暂时不可用' }))
   })
-  req.pipe(upstream)
+  if (payload !== null) upstream.end(payload)
+  else req.pipe(upstream)
 }
 
 /* ---------- 鉴权 ---------- */
@@ -929,9 +984,9 @@ function startServer(port) {
             if (!user) {
               return fail(res, 401, 'AUTH_REQUIRED', '请先登录后再发表留言')
             }
-            return proxyComments(req, res, u, user)
+            return await proxyComments(req, res, u, user, db)
           }
-          return proxyComments(req, res, u)
+          return await proxyComments(req, res, u)
         }
         const handled = await handleLeaderboard(db, req, res, u.pathname, u.query)
         if (!handled) await handleApi(db, req, res, u.pathname, u.query)

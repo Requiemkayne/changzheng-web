@@ -4,6 +4,8 @@
      1) 服务端 SQLite —— 有 server/server.js 在运行时，留言存数据库、所有人共享
      2) 浏览器 localStorage —— 没有服务时（直接双击 index.html）降级为本地存储
    两种模式都支持发表、删除、字数提示；渲染一律用 textContent，天然防 XSS
+   署名不再由前端填写：服务端按登录账号查名单拼出「班级 姓名」注入，
+   本地降级（file://）没有登录态，用一个固定署名
    按篇隔离：篇目取自页面 <html data-page="...">，服务端用 ?page= 过滤，
    本地降级用「前缀:篇目」的存储键；series-1 沿用旧键，历史留言不丢
    ============================================================ */
@@ -11,7 +13,9 @@
   'use strict';
 
   var MAX = 200;
-  var LS_NAME = 'tl-comments-name';
+
+  // 本地降级没有登录态可查，只能给一个固定署名（不再让人手填昵称）
+  var LOCAL_NAME = '离线演示';
 
   // 归属篇目：由页面在 <html data-page="...">（或 <body data-page>）声明，
   // 读不到就回退 series-1（与服务端缺省一致），不在这里硬编码某一篇
@@ -25,7 +29,6 @@
   var LS_KEY = PAGE === 'series-1' ? 'tl-comments-v1' : 'tl-comments-v1:' + PAGE;
 
   var form = document.getElementById('cmt-form');
-  var nameEl = document.getElementById('cmt-name');
   var textEl = document.getElementById('cmt-text');
   var leftEl = document.getElementById('cmt-left');
   var countEl = document.querySelector('.cmt-count');
@@ -147,17 +150,18 @@
     try { return localStorage.getItem('cz_token') || ''; } catch (e) { return ''; }
   }
 
-  function createOne(name, text) {
+  function createOne(text) {
     if (mode === 'server') {
       // 留言必须先登录：带上主站会话令牌，主站反代才能识别身份。
       // 未登录时主站直接 401 AUTH_REQUIRED，下面把错误转成可点击的提示。
+      // 署名由主站按会话身份注入，这里只发内容与篇目（客户端说了不算）
       var tok = authToken();
       var headers = { 'Content-Type': 'application/json' };
       if (tok) headers['Authorization'] = 'Bearer ' + tok;
       return apiFetch(API, {
         method: 'POST',
         headers: headers,
-        body: JSON.stringify({ name: name, text: text, page: PAGE })
+        body: JSON.stringify({ text: text, page: PAGE })
       }, 6000).then(function (r) {
         return r.json().then(function (d) {
           if (r.status === 401 || (d && d.error === 'AUTH_REQUIRED')) {
@@ -171,7 +175,7 @@
       });
     }
 
-    var item = { id: lsUid(), name: name || '匿名', text: text, ts: Date.now() };
+    var item = { id: lsUid(), name: LOCAL_NAME, text: text, ts: Date.now() };
     var list = lsLoad();
     list.unshift(item);
     if (!lsSave(list)) throw new Error('保存失败');
@@ -374,7 +378,6 @@
     e.preventDefault();
 
     var text = (textEl.value || '').trim();
-    var name = (nameEl && nameEl.value ? nameEl.value : '').trim();
 
     if (!text) {
       textEl.setAttribute('aria-invalid', 'true');
@@ -391,11 +394,8 @@
 
     if (submitEl) submitEl.disabled = true;
 
-    createOne(name.slice(0, 16), text)
+    createOne(text)
       .then(function (res) {
-        if (nameEl) {
-          try { localStorage.setItem(LS_NAME, name); } catch (err) { /* 忽略 */ }
-        }
         // 记住归属令牌，之后才能删掉自己这条
         if (res && res.ownerToken && res.item && res.item.id) {
           ownRemember(res.item.id, res.ownerToken);
@@ -431,13 +431,6 @@
   });
 
   /* ---------------- 初始化 ---------------- */
-
-  if (nameEl) {
-    try {
-      var saved = localStorage.getItem(LS_NAME);
-      if (saved) nameEl.value = saved;
-    } catch (e) { /* 忽略 */ }
-  }
 
   updateCount();
 
