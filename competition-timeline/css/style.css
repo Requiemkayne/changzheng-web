@@ -41,6 +41,9 @@
   /* ---- 字体 ---- */
   --font-title: "Noto Serif SC", "Songti SC", "SimSun", serif;
   --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  /* 系统衬线：留言区的署名与正文是访客现场输入的，静态子集永远覆盖不到，
+     一旦走 --font-title 就会一半 Noto 一半系统字；这类内容统一用本机宋体栈 */
+  --font-system: "Songti SC", "SimSun", "Source Han Serif SC", "STSong", Georgia, serif;
 
   /* ---- 形状 / 投影 ---- */
   --r-lg: 12px;
@@ -751,6 +754,8 @@ tbody td:nth-child(2) {
 .comments { margin-bottom: 24px; }
 
 .cmt-panel {
+  /* 面板内所有未显式设字体的 .cmt-* 都从这里继承系统衬线，避免与子集混排 */
+  font-family: var(--font-system);
   background: var(--card);
   border: var(--gold-border);
   border-radius: var(--r-lg);
@@ -773,6 +778,10 @@ tbody td:nth-child(2) {
   margin-bottom: 5px;
 }
 
+/* 留言区的「昵称/留言」标签属于访客输入文案，改走系统衬线；
+   这里只加作用域覆盖，.field-label 本体保持不动（admin.html 的登录表单仍用标题字） */
+.cmt-panel .field-label { font-family: var(--font-system); }
+
 .cmt-input,
 .cmt-textarea {
   display: block;
@@ -789,7 +798,11 @@ tbody td:nth-child(2) {
   -webkit-appearance: none;
   appearance: none;
 }
-.cmt-textarea { resize: vertical; min-height: 76px; }
+.cmt-textarea {
+  resize: vertical;
+  min-height: 76px;
+  font-family: var(--font-system);
+}
 
 .cmt-input::placeholder,
 .cmt-textarea::placeholder { color: #A79B87; }
@@ -836,7 +849,7 @@ tbody td:nth-child(2) {
   border-radius: var(--r-sm);
   background: linear-gradient(170deg, var(--red-mid), var(--red-dark));
   color: #FFF4DC;
-  font-family: var(--font-body);
+  font-family: var(--font-system);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 3px;
@@ -901,7 +914,7 @@ tbody td:nth-child(2) {
   border: 2.5px solid var(--gold-deep);
   border-radius: 6px;
   color: var(--gold-deep);
-  font-family: var(--font-title);
+  font-family: var(--font-system);
   font-size: 18px;
   font-weight: 900;
   letter-spacing: 3px;
@@ -927,7 +940,7 @@ tbody td:nth-child(2) {
 }
 
 .cmt-name {
-  font-family: var(--font-title);
+  font-family: var(--font-system);
   font-weight: 700;
   font-size: 15px;
   letter-spacing: 1px;
@@ -955,7 +968,7 @@ tbody td:nth-child(2) {
   border-radius: 3px;
   background: transparent;
   color: var(--red);
-  font-family: var(--font-body);
+  font-family: var(--font-system);
   font-size: 12px;
   letter-spacing: 1px;
   cursor: pointer;
@@ -1327,7 +1340,7 @@ html.gal-lock body { overflow: hidden; }
   margin-bottom: 4px;
 }
 .cmt-view-title {
-  font-family: var(--font-title);
+  font-family: var(--font-system);
   font-weight: 700;
   font-size: 13px;
   letter-spacing: 2px;
@@ -1359,7 +1372,7 @@ html.gal-lock body { overflow: hidden; }
   margin-bottom: 12px;
 }
 .cmt-compose-title {
-  font-family: var(--font-title);
+  font-family: var(--font-system);
   font-weight: 700;
   font-size: 14px;
   letter-spacing: 3px;
@@ -1394,7 +1407,7 @@ html.gal-lock body { overflow: hidden; }
   border-radius: var(--r-md);
   background: rgba(255, 253, 246, 0.9);
   color: var(--red-dark);
-  font-family: var(--font-title);
+  font-family: var(--font-system);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 2px;
