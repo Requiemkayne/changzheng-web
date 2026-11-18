@@ -1,6 +1,7 @@
 /**
  * CDP 截图工具 —— 用 Chrome DevTools Protocol 精确控制 Edge headless
- * 用法: node scripts/cdp-shot.js <file-url> <out.png> [width] [height] [wait-ms]
+ * 用法: node scripts/cdp-shot.js <file-url> <out.png> [width] [height] [wait-ms] [seedFile] [deviceScaleFactor]
+ * 例：展板印刷用 deviceScaleFactor=4 → 1200×3000 画布输出 4800×12000
  * 零依赖（Node 22 内置 WebSocket + fetch）
  * 截图同时输出诊断 JSON：scrollY / innerHeight / tabbar rect
  */
@@ -8,7 +9,7 @@ const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const { spawn } = require('child_process')
 const { writeFileSync, readFileSync } = require('fs')
 
-const [, , url, out, width = '400', height = '800', wait = '6000', seedFile] = process.argv
+const [, , url, out, width = '400', height = '800', wait = '6000', seedFile, scale = '1'] = process.argv
 const PORT = 9333 + Math.floor(Math.random() * 500)
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)) }
@@ -53,7 +54,7 @@ async function main() {
 
     await send('Page.enable')
     await send('Emulation.setDeviceMetricsOverride', {
-      width: +width, height: +height, deviceScaleFactor: 1, mobile: false
+      width: +width, height: +height, deviceScaleFactor: +scale, mobile: false
     })
     // 页面随 Edge 启动加载；等 load 事件（防止拿到空白初始 context）
     for (let i = 0; i < 40 && !events.length; i++) await sleep(250)
