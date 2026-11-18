@@ -4,13 +4,26 @@
 <meta charset="utf-8">
 <title>长征网站宣传板</title>
 <style>
+  /* 配色全部取自网站 css/style.css 的 :root 令牌 */
+  :root {
+    --red-deep: #4A0510;
+    --red-dark: #6E0918;
+    --red: #821626;
+    --red-mid: #A8182C;
+    --gold: #C6A343;
+    --gold-light: #E8C86A;
+    --gold-pale: #F5E9C8;
+    --paper: #F7F0DF;
+    --card: #FFFDF7;
+    --ink: #35291F;
+    --muted: #6E6350;
+  }
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1200px; height: 3000px; }
-  /* 印刷版：?print=1 时整体放大 2.6 倍（3120×7800，80cm 宽约 99dpi） */
-  body.print { zoom: 2.6; }
   body {
     font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-    background: #7A0B14;
+    background: var(--red-deep);
     overflow: hidden;
   }
 
@@ -19,320 +32,350 @@
     width: 1200px;
     height: 3000px;
     background:
-      radial-gradient(circle at 50% 8%, #C8102E 0%, #9A0E1E 30%, #6E0918 62%, #4A0510 100%);
+      radial-gradient(circle at 50% 6%, var(--red-mid) 0%, var(--red) 22%, var(--red-dark) 55%, var(--red-deep) 82%, #2A0208 100%);
     overflow: hidden;
   }
 
-  /* 顶部放射光 + 星点 */
+  .topline {
+    position: absolute; top: 0; left: 0; right: 0; height: 9px;
+    background: linear-gradient(90deg, #6E520A, #E8C86A, #C6A343, #F5E3A8, #6E520A);
+  }
+
   .glow {
-    position: absolute; left: 50%; top: -420px; transform: translateX(-50%);
-    width: 1600px; height: 1100px;
-    background: radial-gradient(circle, rgba(255,215,120,.30) 0%, rgba(255,180,80,.10) 35%, transparent 68%);
+    position: absolute; left: 50%; top: -380px; transform: translateX(-50%);
+    width: 1500px; height: 1000px;
+    background: radial-gradient(circle, rgba(232,200,106,.22) 0%, rgba(198,163,67,.08) 38%, transparent 70%);
     pointer-events: none;
   }
-  .stars { position: absolute; inset: 0; pointer-events: none; opacity: .55; }
+  .stars { position: absolute; inset: 0; pointer-events: none; opacity: .5; }
   .stars i {
     position: absolute; width: 3px; height: 3px; border-radius: 50%;
-    background: #FFE9B0; box-shadow: 0 0 6px 2px rgba(255,220,140,.55);
+    background: #FFEFC8; box-shadow: 0 0 6px 2px rgba(232,200,106,.5);
   }
 
-  /* 顶部金色细边 */
-  .topline {
-    position: absolute; top: 0; left: 0; right: 0; height: 10px;
-    background: linear-gradient(90deg, #8a6a12, #F0D689, #B8912A, #F5E3A8, #8a6a12);
-  }
+  .wrap { position: relative; z-index: 3; padding: 0 86px; }
 
-  /* ---------- 标题区 ---------- */
-  .head { position: relative; padding: 150px 90px 0; text-align: center; z-index: 3; }
+  /* ---------- 一、标题区 ---------- */
+  .head { padding-top: 142px; text-align: center; }
 
   .eyebrow {
     display: inline-block;
-    padding: 10px 30px;
-    font-size: 26px; letter-spacing: 6px;
-    color: #FFE9B0;
-    border: 2px solid rgba(255,220,140,.55);
-    border-radius: 8px;
-    background: rgba(0,0,0,.18);
+    padding: 9px 30px;
+    font-size: 25px; letter-spacing: 7px;
+    color: var(--gold-light);
+    border: 1.5px solid rgba(232,200,106,.5);
+    border-radius: 6px;
+    background: rgba(0,0,0,.16);
   }
 
   h1 {
-    margin-top: 54px;
+    margin-top: 44px;
     font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
-    font-size: 132px; font-weight: 900; line-height: 1.12;
-    letter-spacing: 10px;
-    color: #FFF6DC;
-    text-shadow: 0 6px 26px rgba(0,0,0,.45), 0 0 60px rgba(255,200,90,.28);
+    font-size: 136px; font-weight: 900; line-height: 1.08;
+    letter-spacing: 12px;
+    color: #FFF8E6;
+    text-shadow: 0 6px 26px rgba(0,0,0,.45), 0 0 70px rgba(232,200,106,.22);
   }
   h1 em {
     font-style: normal;
-    background: linear-gradient(180deg, #FFF3CE 10%, #F0C44B 55%, #D19B1E 100%);
+    background: linear-gradient(180deg, #FFF6D8 8%, #E8C86A 52%, #C6A343 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 
-  .subtitle {
-    margin-top: 34px;
-    font-size: 40px; letter-spacing: 8px;
-    color: #FFE9B0;
-  }
-  .subtitle b { color: #FFD25E; font-weight: 700; }
+  .subtitle { margin-top: 28px; font-size: 37px; letter-spacing: 9px; color: var(--gold-light); }
+  .subtitle b { color: #FFD875; font-weight: 700; }
 
   .divider {
-    width: 520px; height: 3px; margin: 46px auto 0;
-    background: linear-gradient(90deg, transparent, #E8C86A, #FFF3CE, #E8C86A, transparent);
+    width: 480px; height: 2px; margin: 40px auto 0;
+    background: linear-gradient(90deg, transparent, var(--gold), #FFF3CE, var(--gold), transparent);
     position: relative;
   }
   .divider::after {
-    content: ""; position: absolute; left: 50%; top: -9px; transform: translateX(-50%) rotate(45deg);
-    width: 16px; height: 16px; background: #FFD25E;
-    box-shadow: 0 0 18px rgba(255,210,94,.9);
+    content: ""; position: absolute; left: 50%; top: -8px; transform: translateX(-50%) rotate(45deg);
+    width: 14px; height: 14px; background: var(--gold-light);
+    box-shadow: 0 0 16px rgba(232,200,106,.85);
   }
 
   .desc {
     margin-top: 40px;
-    font-size: 28px; line-height: 1.9; letter-spacing: 2px;
-    color: rgba(255,240,214,.88);
+    font-size: 26px; line-height: 1.9; letter-spacing: 2.5px;
+    color: rgba(255,243,206,.86);
   }
 
-  /* ---------- 网站预览 ---------- */
-  .preview { position: relative; margin: 70px auto 0; width: 900px; z-index: 3; }
+  /* ---------- 二、网站预览 ---------- */
+  .preview { margin: 70px auto 0; width: 850px; }
   .browser {
-    border-radius: 22px;
-    padding: 12px;
-    background: linear-gradient(160deg, rgba(255,240,210,.22), rgba(255,240,210,.08));
-    border: 1px solid rgba(255,220,150,.45);
-    box-shadow: 0 26px 60px rgba(0,0,0,.5);
+    border-radius: 20px;
+    padding: 11px;
+    background: linear-gradient(160deg, rgba(255,243,206,.2), rgba(255,243,206,.06));
+    border: 1px solid rgba(232,200,106,.4);
+    box-shadow: 0 24px 56px rgba(0,0,0,.48);
   }
-  .browser-bar {
-    display: flex; align-items: center; gap: 10px;
-    padding: 0 8px 12px;
-  }
-  .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .browser-bar { display: flex; align-items: center; gap: 9px; padding: 0 7px 11px; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; }
   .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
   .url {
-    flex: 1; margin-left: 10px;
-    padding: 8px 16px;
-    font-family: Consolas, monospace; font-size: 19px;
-    color: #FFE9B0;
-    background: rgba(0,0,0,.35);
-    border-radius: 8px;
-    letter-spacing: .5px;
+    flex: 1; margin-left: 9px;
+    padding: 7px 15px;
+    font-family: Consolas, monospace; font-size: 18px;
+    color: var(--gold-light);
+    background: rgba(0,0,0,.34);
+    border-radius: 7px;
   }
-  .preview img {
-    display: block; width: 100%; border-radius: 12px;
-    border: 1px solid rgba(255,220,150,.3);
-  }
-  .shot-mask {
-    position: relative;
-    max-height: 640px; overflow: hidden;
-    border-radius: 12px;
-  }
+  .shot-mask { position: relative; max-height: 545px; overflow: hidden; border-radius: 11px; }
+  .shot-mask img { display: block; width: 100%; }
   .shot-mask::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 160px;
-    background: linear-gradient(180deg, transparent, rgba(74,5,16,.92));
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 140px;
+    background: linear-gradient(180deg, transparent, rgba(74,5,16,.94));
   }
 
-  /* ---------- 三步区 ---------- */
-  .steps-title {
-    margin-top: 92px; text-align: center; position: relative; z-index: 3;
-  }
+  /* ---------- 三、三步 ---------- */
+  .steps-title { margin-top: 96px; text-align: center; }
   .steps-title span {
     display: inline-block;
     font-family: "Noto Serif SC", "Songti SC", serif;
-    font-size: 64px; font-weight: 900; letter-spacing: 8px;
-    color: #FFF6DC;
+    font-size: 60px; font-weight: 900; letter-spacing: 10px;
+    color: #FFF8E6;
     text-shadow: 0 4px 20px rgba(0,0,0,.4);
   }
   .steps-title i {
-    display: block; margin-top: 16px;
-    font-style: normal; font-size: 26px; letter-spacing: 6px;
-    color: #FFD25E;
+    display: block; margin-top: 12px;
+    font-style: normal; font-size: 24px; letter-spacing: 7px;
+    color: #FFD875;
   }
 
-  .steps {
-    position: relative; z-index: 3;
-    margin: 56px auto 0; width: 1020px;
-    display: flex; gap: 26px;
-  }
+  .steps { margin: 64px auto 0; width: 100%; display: flex; gap: 22px; }
   .step {
     flex: 1;
-    background: linear-gradient(170deg, #FFFDF6, #FFF2DC);
-    border-radius: 20px;
-    padding: 46px 26px 42px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: linear-gradient(170deg, var(--card), #FFF6E4);
+    border-radius: 18px;
+    padding: 42px 22px 34px;
     text-align: center;
-    box-shadow: 0 18px 40px rgba(0,0,0,.38);
-    border-top: 6px solid #E8C86A;
+    box-shadow: 0 16px 36px rgba(0,0,0,.36);
+    border-top: 5px solid var(--gold);
     position: relative;
   }
   .step-no {
-    position: absolute; top: -34px; left: 50%; transform: translateX(-50%);
-    width: 68px; height: 68px; line-height: 68px;
+    position: absolute; top: -30px; left: 50%; transform: translateX(-50%);
+    width: 60px; height: 60px; line-height: 60px;
     border-radius: 50%;
     font-family: "Noto Serif SC", serif;
-    font-size: 36px; font-weight: 900;
-    color: #FFF6DC;
-    background: linear-gradient(160deg, #C8102E, #7A0B14);
-    box-shadow: 0 8px 20px rgba(0,0,0,.35), 0 0 0 5px rgba(255,220,140,.35);
+    font-size: 32px; font-weight: 900;
+    color: #FFF8E6;
+    background: linear-gradient(160deg, var(--red), var(--red-deep));
+    box-shadow: 0 8px 18px rgba(0,0,0,.34), 0 0 0 4px rgba(232,200,106,.32);
   }
   .step h3 {
-    margin-top: 26px;
+    margin-top: 22px;
     font-family: "Noto Serif SC", serif;
-    font-size: 40px; font-weight: 900; color: #7A0B14;
+    font-size: 36px; font-weight: 900; color: var(--red-dark);
     letter-spacing: 3px;
   }
   .step .big {
-    margin-top: 20px;
+    margin-top: 16px;
     font-family: Consolas, monospace;
-    font-size: 26px; font-weight: 700;
-    color: #B0121F;
-    word-break: break-all;
-    line-height: 1.4;
+    font-size: 23px; font-weight: 700;
+    color: var(--red); line-height: 1.45; word-break: break-all;
   }
-  .step .acct {
+  .step .wifi-box {
     margin-top: 14px;
-    font-size: 26px; font-weight: 700; color: #333;
+    padding: 11px 8px;
+    background: rgba(198,163,67,.14);
+    border: 1px solid rgba(198,163,67,.4);
+    border-radius: 8px;
+  }
+  .step .wifi-box .k { font-size: 18px; color: var(--muted); }
+  .step .wifi-box .v {
+    margin-top: 3px;
+    font-family: Consolas, monospace;
+    font-size: 26px; font-weight: 700; color: var(--red-dark);
     letter-spacing: 1px;
-    line-height: 1.5;
   }
-  .step .acct b { color: #C8102E; font-size: 34px; letter-spacing: 2px; }
-  .step p {
-    margin-top: 18px;
-    font-size: 22px; line-height: 1.75; color: #6B5B48;
-  }
+  .step .acct { margin-top: 14px; font-size: 22px; font-weight: 700; color: #3A2E24; }
+  .step .acct b { color: var(--red); font-size: 30px; letter-spacing: 1px; }
+  .step p { margin-top: 12px; font-size: 19px; line-height: 1.7; color: var(--muted); }
   .step .tag {
-    display: inline-block; margin-top: 16px;
-    padding: 6px 16px;
-    font-size: 20px; color: #8a6a12;
-    background: rgba(232,200,106,.28);
-    border-radius: 6px;
+    display: inline-block; margin-top: auto; padding-top: 0;
+    transform: translateY(12px);
+    padding: 5px 13px;
+    font-size: 17px; color: #6E520A;
+    margin-bottom: 2px;
+    background: rgba(232,200,106,.26);
+    border-radius: 5px;
   }
 
+  /* ---------- 四、二维码 ---------- */
   .qrcode {
-    margin: 62px auto 0; width: 1020px;
-    display: flex; align-items: center; gap: 44px;
-    padding: 40px 48px;
-    background: linear-gradient(160deg, rgba(255,240,210,.16), rgba(255,240,210,.06));
-    border: 2px solid rgba(255,220,150,.45);
-    border-radius: 24px;
-    position: relative; z-index: 3;
+    margin: 70px auto 0;
+    display: flex; align-items: center; gap: 40px;
+    padding: 40px 42px;
+    background: linear-gradient(160deg, rgba(255,243,206,.14), rgba(255,243,206,.05));
+    border: 1.5px solid rgba(232,200,106,.4);
+    border-radius: 20px;
   }
   .qrcode img {
-    width: 300px; height: 300px; flex: none;
-    background: #fff; padding: 14px; border-radius: 14px;
-    box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    width: 248px; height: 248px; flex: none;
+    background: #fff; padding: 11px; border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.34);
   }
   .qrcode .qr-text h4 {
     font-family: "Noto Serif SC", serif;
-    font-size: 46px; font-weight: 900; color: #FFF6DC;
+    font-size: 40px; font-weight: 900; color: #FFF8E6;
     letter-spacing: 3px;
   }
   .qrcode .qr-text p {
-    margin-top: 18px; font-size: 26px; line-height: 1.85;
-    color: rgba(255,240,214,.9);
+    margin-top: 12px; font-size: 22px; line-height: 1.8;
+    color: rgba(255,243,206,.88);
   }
   .qrcode .qr-text .wifi {
-    margin-top: 20px; padding: 14px 22px;
-    background: rgba(0,0,0,.28); border-radius: 10px;
-    font-size: 24px; color: #FFD25E; letter-spacing: 1px;
+    margin-top: 14px; padding: 11px 16px;
+    background: rgba(0,0,0,.26); border-radius: 8px;
+    font-size: 21px; color: var(--gold-light); letter-spacing: 1px;
   }
-  .qrcode .qr-text .wifi b { color: #FFF3CE; }
+  .qrcode .qr-text .wifi b { color: #FFD875; font-family: Consolas, monospace; }
 
-  /* ---------- 底部 ---------- */
+  /* ---------- 五、鸣谢（半透明小字） ---------- */
+  .credits {
+    margin-top: 62px;
+    padding: 32px 26px 30px;
+    border-top: 1px solid rgba(232,200,106,.22);
+    border-bottom: 1px solid rgba(232,200,106,.22);
+    opacity: .72;
+    text-align: center;
+  }
+  .credits .ct {
+    font-family: "Noto Serif SC", serif;
+    font-size: 23px; letter-spacing: 10px;
+    color: var(--gold-light);
+    margin-bottom: 16px;
+  }
+  .credits .row {
+    font-size: 17.5px; line-height: 2.05;
+    color: rgba(255,243,206,.94);
+    letter-spacing: .5px;
+  }
+  .credits .row b {
+    display: inline-block;
+    min-width: 92px;
+    margin-right: 8px;
+    color: var(--gold-light);
+    font-weight: 400;
+  }
+
+  /* ---------- 六、页脚 ---------- */
   .footer {
     position: absolute; left: 0; right: 0; bottom: 0;
-    height: 300px;
-    background: linear-gradient(180deg, transparent, rgba(20,2,6,.85) 40%, rgba(10,0,3,.96));
+    height: 205px;
+    background: linear-gradient(180deg, transparent, rgba(26,2,7,.9) 45%, rgba(12,0,4,.97));
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-    padding-bottom: 92px;
+    padding-bottom: 60px;
     z-index: 4;
   }
   .footer .anniv {
     font-family: "Noto Serif SC", serif;
-    font-size: 34px; letter-spacing: 6px; color: #FFD25E;
-    text-shadow: 0 2px 12px rgba(0,0,0,.6);
+    font-size: 29px; letter-spacing: 6px; color: #FFD875;
   }
   .footer .org {
-    margin-top: 18px;
-    font-size: 28px; letter-spacing: 8px; color: rgba(255,240,214,.82);
+    margin-top: 13px;
+    font-size: 23px; letter-spacing: 8px; color: rgba(255,243,206,.8);
   }
   .footer .line {
-    width: 300px; height: 2px; margin: 24px 0 0;
-    background: linear-gradient(90deg, transparent, #E8C86A, transparent);
+    width: 260px; height: 2px; margin-top: 18px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
   }
+
+  body.print { zoom: 2; }
 </style>
 </head>
 <body>
 <div class="banner">
-  <div class="glow"></div>
   <div class="topline"></div>
+  <div class="glow"></div>
   <div class="stars" id="stars"></div>
 
-  <!-- 标题 -->
-  <div class="head">
-    <div class="eyebrow">纪念红军长征胜利 90 周年</div>
-    <h1>重走<em>长征</em>路</h1>
-    <div class="subtitle">计算机系 · <b>数字新长征</b> 主题学习平台</div>
-    <div class="divider"></div>
-    <div class="desc">
-      11 个历史节点 · 边走边学边答题 · 云端记录你的长征足迹<br>
-      用键盘丈量二万五千里，用代码续写长征精神
-    </div>
-  </div>
+  <div class="wrap">
 
-  <!-- 网站预览 -->
-  <div class="preview">
-    <div class="browser">
-      <div class="browser-bar">
-        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-        <div class="url">http://192.168.199.251:8088/</div>
+    <div class="head">
+      <div class="eyebrow">纪念红军长征胜利 90 周年</div>
+      <h1>重走<em>长征</em>路</h1>
+      <div class="subtitle">计算机系 · <b>数字新长征</b> 主题学习平台</div>
+      <div class="divider"></div>
+      <div class="desc">
+        11 个历史节点 · 边走边学边答题 · 云端记录你的长征足迹<br>
+        用键盘丈量二万五千里，用代码续写长征精神
       </div>
-      <div class="shot-mask"><img src="shot-home.png" alt="网站首页"></div>
     </div>
+
+    <div class="preview">
+      <div class="browser">
+        <div class="browser-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <div class="url">http://192.168.199.251:8088/</div>
+        </div>
+        <div class="shot-mask"><img src="shot-home.png" alt="网站首页"></div>
+      </div>
+    </div>
+
+    <div class="steps-title">
+      <span>三 步 走 上 长 征 路</span>
+      <i>0 门槛 · 不用注册 · 打开就能玩</i>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-no">一</div>
+        <h3>连校园网</h3>
+        <div class="wifi-box">
+          <div class="k">WiFi 名称</div>
+          <div class="v">cz</div>
+          <div class="k" style="margin-top:9px">WiFi 密码</div>
+          <div class="v">12345678</div>
+        </div>
+        <div class="tag">校外 / 流量打不开</div>
+      </div>
+
+      <div class="step">
+        <div class="step-no">二</div>
+        <h3>打开网址</h3>
+        <div class="big">192.168.199.251<br>:8088</div>
+        <p>或直接扫下方二维码</p>
+        <div class="tag">浏览器输入即可</div>
+      </div>
+
+      <div class="step">
+        <div class="step-no">三</div>
+        <h3>登录开始</h3>
+        <div class="acct">学号 + <b>111111</b></div>
+        <p>10 位学号<br>初始密码 111111</p>
+        <div class="tag">不登录也能先体验</div>
+      </div>
+    </div>
+
+    <div class="qrcode">
+      <img src="qr-site.png" alt="扫码进入">
+      <div class="qr-text">
+        <h4>扫 码 直 接 进 入</h4>
+        <p>微信 / 相机扫一扫，自动打开登录页<br>
+           忘记密码：登录页点「忘记密码？」提交申请，老师后台重置</p>
+        <div class="wifi">需先连校园网 · WiFi：<b>cz</b>　密码：<b>12345678</b></div>
+      </div>
+    </div>
+
+    <div class="credits">
+      <div class="ct">鸣 谢</div>
+      <div class="row"><b>绘画创作</b>25003 倪小雅、张天翊　·　25002 周乐臻　·　26001 凌筱彧、唐浩严　·　26008 陆宇飞、丁纬源</div>
+      <div class="row"><b>绘画组</b>25003 倪小雅、张天翊　·　25002 段雨涵、范婧安、叶欣莲　·　26002 赵依辰、杨竣元、周诗贻</div>
+      <div class="row"><b></b>陈睿琦、潘君怡、姜宝言、何云阶、赵蕴妍、刘子月、林子萱</div>
+      <div class="row"><b>网站开发</b>24003 李文杨、韩贻松、张芾源</div>
+      <div class="row"><b>参与支持</b>26001 吴天骋　·　<b style="min-width:0">指导教师</b> 柯宇</div>
+    </div>
+
   </div>
 
-  <!-- 三步 -->
-  <div class="steps-title">
-    <span>三 步 走 上 长 征 路</span>
-    <i>0 门槛 · 不用注册 · 打开就能玩</i>
-  </div>
-
-  <div class="steps">
-    <div class="step">
-      <div class="step-no">一</div>
-      <h3>连校园网</h3>
-      <p>手机或电脑连接<br><b style="color:#B0121F">学校校园 WiFi</b></p>
-      <div class="tag">校外 / 流量打不开</div>
-    </div>
-
-    <div class="step">
-      <div class="step-no">二</div>
-      <h3>打开网址</h3>
-      <div class="big">192.168.199.251<br>:8088</div>
-      <p>或直接扫右下方二维码</p>
-      <div class="tag">浏览器输入即可</div>
-    </div>
-
-    <div class="step">
-      <div class="step-no">三</div>
-      <h3>登录开始</h3>
-      <div class="acct">学号 + <b>111111</b></div>
-      <p>10 位学号<br>初始密码 111111</p>
-      <div class="tag">不登录也能先体验</div>
-    </div>
-  </div>
-
-  <!-- 二维码 -->
-  <div class="qrcode">
-    <img src="qr-site.png" alt="扫码进入">
-    <div class="qr-text">
-      <h4>扫 码 直 接 进 入</h4>
-      <p>微信 / 相机扫一扫，自动打开登录页<br>
-         忘记密码：登录页点「忘记密码？」提交申请，老师后台重置</p>
-      <div class="wifi">需先连校园网 · WiFi 名称：<b>____________</b></div>
-    </div>
-  </div>
-
-  <!-- 底部 -->
   <div class="footer">
     <div class="anniv">长征胜利 90 周年 · 1936 — 2026</div>
     <div class="org">上海市经济管理学校　计算机系团总支</div>
@@ -341,27 +384,20 @@
 </div>
 
 <script>
-  // 印刷版缩放
-  if (new URLSearchParams(location.search).get('print') === '1') {
-    document.body.classList.add('print');
-  }
-
-  // 星点：固定随机分布，避免每次渲染抖动
   (function () {
     var box = document.getElementById('stars');
     var seed = 20261026;
     function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-    for (var i = 0; i < 90; i++) {
+    for (var i = 0; i < 80; i++) {
       var s = document.createElement('i');
-      var x = rnd() * 1200;
-      var y = rnd() * 1800;
-      var o = 0.25 + rnd() * 0.6;
-      s.style.left = x + 'px';
-      s.style.top = y + 'px';
-      s.style.opacity = o;
-      var sc = 0.6 + rnd() * 1.4;
-      s.style.transform = 'scale(' + sc + ')';
+      s.style.left = (rnd() * 1200) + 'px';
+      s.style.top = (rnd() * 1700) + 'px';
+      s.style.opacity = (0.22 + rnd() * 0.5);
+      s.style.transform = 'scale(' + (0.6 + rnd() * 1.3) + ')';
       box.appendChild(s);
+    }
+    if (new URLSearchParams(location.search).get('print') === '1') {
+      document.body.classList.add('print');
     }
   })();
 </script>
