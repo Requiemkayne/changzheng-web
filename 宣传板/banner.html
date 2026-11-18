@@ -56,7 +56,7 @@
   .wrap { position: relative; z-index: 3; padding: 0 86px; }
 
   /* ---------- 一、标题区 ---------- */
-  .head { padding-top: 142px; text-align: center; }
+  .head { padding-top: 150px; text-align: center; }
 
   .eyebrow {
     display: inline-block;
@@ -104,7 +104,7 @@
   }
 
   /* ---------- 二、网站预览 ---------- */
-  .preview { margin: 70px auto 0; width: 850px; }
+  .preview { margin: 84px auto 0; width: 858px; }
   .browser {
     border-radius: 20px;
     padding: 11px;
@@ -123,15 +123,15 @@
     background: rgba(0,0,0,.34);
     border-radius: 7px;
   }
-  .shot-mask { position: relative; max-height: 545px; overflow: hidden; border-radius: 11px; }
+  .shot-mask { position: relative; max-height: 706px; overflow: hidden; border-radius: 11px; }
   .shot-mask img { display: block; width: 100%; }
   .shot-mask::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 140px;
-    background: linear-gradient(180deg, transparent, rgba(74,5,16,.94));
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px;
+    background: linear-gradient(180deg, transparent, rgba(74,5,16,.86));
   }
 
   /* ---------- 三、三步 ---------- */
-  .steps-title { margin-top: 96px; text-align: center; }
+  .steps-title { margin-top: 98px; text-align: center; }
   .steps-title span {
     display: inline-block;
     font-family: "Noto Serif SC", "Songti SC", serif;
@@ -145,7 +145,7 @@
     color: #FFD875;
   }
 
-  .steps { margin: 64px auto 0; width: 100%; display: flex; gap: 22px; }
+  .steps { margin: 78px auto 0; width: 100%; display: flex; gap: 22px; }
   .step {
     flex: 1;
     display: flex;
@@ -238,10 +238,35 @@
   }
   .qrcode .qr-text .wifi b { color: #FFD875; font-family: Consolas, monospace; }
 
+
+  /* 第二步卡片里的二维码 */
+  .step-qr {
+    width: 176px; height: 176px;
+    margin-top: 16px;
+    background: #fff;
+    padding: 8px;
+    border-radius: 10px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.16);
+  }
+
+  /* 「忘记密码」单行提示（替代原来占一整块的大二维码区） */
+  .hint-bar {
+    margin: 54px auto 0;
+    padding: 22px 30px;
+    text-align: center;
+    font-size: 19px;
+    line-height: 1.75;
+    color: rgba(255,243,206,.82);
+    background: rgba(0,0,0,.18);
+    border: 1px solid rgba(232,200,106,.28);
+    border-radius: 14px;
+    letter-spacing: .5px;
+  }
+
   /* ---------- 五、鸣谢（半透明小字） ---------- */
   .credits {
-    margin-top: 62px;
-    padding: 32px 26px 30px;
+    margin-top: 50px;
+    padding: 34px 26px 30px;
     border-top: 1px solid rgba(232,200,106,.22);
     border-bottom: 1px solid rgba(232,200,106,.22);
     opacity: .72;
@@ -314,9 +339,8 @@
       <div class="browser">
         <div class="browser-bar">
           <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-          <div class="url">https://cz.shems.edu.cn/</div>
         </div>
-        <div class="shot-mask"><img src="shot-home.png" alt="网站首页"></div>
+        <div class="shot-mask"><img src="shot-map.png" alt="长征路线图"></div>
       </div>
     </div>
 
@@ -340,10 +364,10 @@
 
       <div class="step">
         <div class="step-no">二</div>
-        <h3>打开网址</h3>
-        <div class="big">cz.shems.edu.cn</div>
-        <p>或直接扫下方二维码<br><span style="color:#8A7A62">手机电脑都能打开</span></p>
-        <div class="tag">浏览器输入即可</div>
+        <h3>扫码进入</h3>
+        <img class="step-qr" src="qr-site.png" alt="扫码进入">
+        <p>手机相机 / 微信扫一扫<br><span style="color:#8A7A62">自动打开网站首页</span></p>
+        <div class="tag">不用记网址</div>
       </div>
 
       <div class="step">
@@ -355,14 +379,8 @@
       </div>
     </div>
 
-    <div class="qrcode">
-      <img src="qr-site.png" alt="扫码进入">
-      <div class="qr-text">
-        <h4>扫 码 直 接 进 入</h4>
-        <p>微信 / 相机扫一扫，自动进入网站<br>
-           忘记密码：登录页点「忘记密码？」提交申请，老师后台重置</p>
-        <div class="wifi">需先连校园网 · WiFi：<b>cz</b>　密码：<b>12345678</b></div>
-      </div>
+    <div class="hint-bar">
+      忘记密码：登录页点「忘记密码？」提交申请，老师在后台重置 · 不登录也能先体验全部功能
     </div>
 
     <div class="credits">
