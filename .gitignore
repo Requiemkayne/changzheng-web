@@ -84,3 +84,4 @@ video-platform/node_modules/
 video-platform/output/.tmp/
 video-platform/output/.chk/
 video-platform/output/*.mp4
+video-src/rec-portrait/
