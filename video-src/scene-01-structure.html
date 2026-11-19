@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>第一段 · 网站结构搭建</title>
+<style>
+  :root {
+    --bg: #0C0809;
+    --gold: #C6A343;
+    --gold-light: #E8C86A;
+    --ink: #DCD3BD;
+    --dim: rgba(220,211,189,.42);
+    --dir: #8FC6E8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px; height: 1080px;
+    background: var(--bg);
+    overflow: hidden;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--ink);
+  }
+  #stage { position: relative; width: 1920px; height: 1080px; }
+
+  /* ---------- 标题 ---------- */
+  .title {
+    position: absolute; left: 120px; top: 96px;
+    opacity: 0;
+    animation: fadeIn .9s ease .2s forwards;
+  }
+  .title .no {
+    font-family: Consolas, monospace; font-size: 22px; letter-spacing: 6px;
+    color: var(--gold);
+  }
+  .title h1 {
+    margin-top: 14px;
+    font-family: "Noto Serif SC", "Songti SC", serif;
+    font-size: 66px; font-weight: 900; letter-spacing: 8px;
+    color: #FFF8E6;
+  }
+  .title .sub {
+    margin-top: 14px; font-size: 26px; letter-spacing: 3px; color: var(--dim);
+  }
+  .title .sub b { color: var(--gold-light); font-weight: 700; }
+
+  /* ---------- 文件树 ---------- */
+  .tree {
+    position: absolute; left: 120px; top: 316px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 25px; line-height: 40px;
+    white-space: pre;
+  }
+  .row {
+    opacity: 0;
+    transform: translateX(-14px);
+    animation: rowIn .34s ease forwards;
+  }
+  .row .ic { color: var(--gold); margin-right: 10px; }
+  .row.dir .name { color: var(--dir); font-weight: 700; }
+  .row.file .name { color: var(--ink); }
+  .row .cnt { color: var(--dim); font-size: 20px; margin-left: 18px; }
+  .row.hi .name { color: var(--gold-light); }
+  .row.note .name { color: rgba(220,211,189,.5); font-size: 22px; }
+  .row .bar {
+    display: inline-block; height: 3px; margin-left: 16px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+    vertical-align: middle; opacity: 0;
+    animation: barIn .5s ease forwards;
+  }
+
+  /* ---------- 右下角计数 ---------- */
+  .counter {
+    position: absolute; right: 120px; bottom: 84px;
+    text-align: right;
+    opacity: 0;
+    animation: fadeIn .6s ease forwards;
+  }
+  .counter .big {
+    font-family: "Noto Serif SC", serif;
+    font-size: 150px; font-weight: 900; line-height: 1;
+    background: linear-gradient(180deg, #FFF6D8, #E8C86A 55%, #C6A343);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .counter .lb { margin-top: 12px; font-size: 26px; letter-spacing: 5px; color: var(--dim); }
+  .counter .arrow {
+    font-family: Consolas, monospace; font-size: 32px; color: var(--gold);
+    letter-spacing: 2px;
+  }
+
+  /* ---------- 底部进度 ---------- */
+  .foot {
+    position: absolute; left: 120px; bottom: 34px;
+    font-size: 21px; letter-spacing: 3px; color: rgba(220,211,189,.3);
+    opacity: 0; animation: fadeIn .6s ease 1s forwards;
+  }
+
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes rowIn { to { opacity: 1; transform: translateX(0); } }
+  @keyframes barIn { to { opacity: .8; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="title">
+    <div class="no">01 / 05</div>
+    <h1>网站结构搭建</h1>
+    <div class="sub">第一版只有 <b>18 个文件</b> · 从空文件夹到能跑的骨架</div>
+  </div>
+
+  <div class="tree" id="tree"></div>
+
+  <div class="counter" id="counter" style="animation-delay:15s">
+    <div class="arrow">18 →</div>
+    <div class="big" id="bigNum">18</div>
+    <div class="lb">个文件 → 现在 392 个</div>
+  </div>
+
+  <div class="foot">v1 提交 367effd · 2026-10-15 · 当时还没有后端</div>
+</div>
+
+<script>
+  // ---------- 文件树数据（按「出现顺序」排） ----------
+  const ROWS = [
+    { d: 0, t: 'dir',  name: '长征网站/',          cnt: '',                at: 2.4 },
+    { d: 1, t: 'dir',  name: 'css/',               cnt: '1 个文件',        at: 3.0 },
+    { d: 2, t: 'file', name: 'style.css',          cnt: '28 KB',           at: 3.5 },
+    { d: 1, t: 'dir',  name: 'js/',                cnt: '13 个文件',       at: 4.4 },
+    { d: 2, t: 'file', name: 'config.js',          cnt: '双模式判定',      at: 4.9 },
+    { d: 2, t: 'file', name: 'api.js',             cnt: '取数单一入口',    at: 5.4, hi: true },
+    { d: 2, t: 'file', name: 'progress.js',        cnt: '节点状态机',      at: 5.9, hi: true },
+    { d: 2, t: 'file', name: 'router.js',          cnt: 'hash 路由',       at: 6.4 },
+    { d: 2, t: 'dir',  name: 'views/',             cnt: '5 个页面',        at: 7.0 },
+    { d: 2, t: 'dir',  name: 'mock/',              cnt: '本机数据',        at: 7.6 },
+    { d: 1, t: 'file', name: 'index.html',         cnt: '壳 + 脚本顺序',   at: 8.4, hi: true },
+    { d: 1, t: 'dir',  name: 'scripts/',           cnt: '校验脚本',        at: 9.0 },
+    { d: 1, t: 'file', name: 'README.md',          cnt: '',                at: 9.4 },
+    { d: 1, t: 'file', name: '.gitignore',         cnt: '',                at: 9.8 },
+    { d: 0, t: 'gap',  name: '',                   cnt: '',                at: 10.4 },
+    { d: 1, t: 'note', name: '（当时还没有 server/ · 也没有第二个站点）', cnt: '', at: 11.2 },
+  ];
+
+  const tree = document.getElementById('tree');
+  ROWS.forEach(r => {
+    const el = document.createElement('div');
+    el.className = 'row ' + (r.t === 'dir' ? 'dir' : r.t === 'file' ? 'file' : '') + (r.hi ? ' hi' : '');
+    let ic = '';
+    if (r.t === 'dir') ic = '▸';
+    else if (r.t === 'file') ic = '·';
+    const nameHtml = r.name ? `<span class="ic">${ic}</span><span class="name">${escapeHtml(r.name)}</span>` : '';
+    const cntHtml = r.cnt ? `<span class="cnt">${escapeHtml(r.cnt)}</span>` : '';
+    el.innerHTML = nameHtml + cntHtml;
+    el.style.paddingLeft = (r.d * 34) + 'px';   // 用缩进代替全角空格，行尾不会留碎块
+    el.style.animationDelay = r.at + 's';
+    tree.appendChild(el);
+  });
+
+  // ---------- 数字滚动：15s 起从 18 数到 392 ----------
+  const big = document.getElementById('bigNum');
+  const startAt = 15.0, endAt = 17.6, from = 18, to = 392;
+  function tick() {
+    const now = (performance.now() - t0) / 1000;
+    if (now >= startAt && now <= endAt) {
+      const p = (now - startAt) / (endAt - startAt);
+      const e = 1 - Math.pow(1 - p, 3);          // easeOutCubic
+      big.textContent = Math.round(from + (to - from) * e);
+    } else if (now > endAt) {
+      big.textContent = to;
+    }
+    if (now < 19) requestAnimationFrame(tick);
+  }
+  const t0 = performance.now();
+  requestAnimationFrame(tick);
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+</script>
+</body>
+</html>
