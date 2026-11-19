@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>网站演变 · 从空白到现在</title>
+<style>
+  :root { --bg: #0A0607; --gold: #C6A343; --gold-light: #E8C86A; --ink: #DCD3BD; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px; height: 1080px; background: var(--bg);
+    overflow: hidden; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: var(--ink);
+  }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+
+  /* ---------- 每个版本的画面 ---------- */
+  .frame {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+  }
+  .frame img {
+    height: 1080px; width: auto;
+    display: block;
+    box-shadow: 0 0 120px rgba(0,0,0,.9);
+  }
+
+  /* ---------- 左下角版本角标 ---------- */
+  .tag {
+    position: absolute; left: 96px; bottom: 76px;
+    padding: 16px 26px 18px;
+    background: rgba(10,6,7,.78);
+    border: 1px solid rgba(198,163,67,.35);
+    border-radius: 12px;
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    z-index: 5;
+  }
+  .tag .v {
+    font-family: Consolas, monospace;
+    font-size: 44px; font-weight: 700; letter-spacing: 3px;
+    color: var(--gold-light);
+    text-shadow: 0 4px 20px rgba(0,0,0,.9);
+  }
+  .tag .d {
+    margin-top: 8px;
+    font-size: 24px; letter-spacing: 4px; color: rgba(220,211,189,.75);
+    text-shadow: 0 2px 12px rgba(0,0,0,.95);
+  }
+  .tag .s {
+    margin-top: 10px;
+    font-size: 21px; letter-spacing: 2px; color: rgba(232,200,106,.85);
+    text-shadow: 0 2px 12px rgba(0,0,0,.95);
+  }
+
+  /* ---------- 右上角计数 ---------- */
+  .meta {
+    position: absolute; right: 96px; top: 72px;
+    padding: 14px 22px 16px;
+    text-align: right;
+    background: rgba(10,6,7,.78);
+    border: 1px solid rgba(198,163,67,.35);
+    border-radius: 12px;
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    z-index: 5;
+  }
+  .meta .files {
+    font-family: Consolas, monospace;
+    font-size: 40px; font-weight: 700; color: var(--gold-light);
+    text-shadow: 0 4px 20px rgba(0,0,0,.9);
+  }
+  .meta .lb { margin-top: 6px; font-size: 19px; letter-spacing: 3px; color: rgba(220,211,189,.6); }
+
+  /* ---------- 底部 5 段进度 ---------- */
+  .prog {
+    position: absolute; left: 96px; right: 96px; bottom: 34px;
+    display: flex; gap: 10px; z-index: 6;
+  }
+  .prog i {
+    flex: 1; height: 3px; background: rgba(220,211,189,.16); border-radius: 2px;
+    overflow: hidden; position: relative;
+  }
+  .prog i b {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+  }
+
+  /* ---------- 片头 ---------- */
+  .intro {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; background: var(--bg); z-index: 20;
+  }
+  .intro .ey { font-size: 24px; letter-spacing: 8px; color: var(--gold); }
+  .intro h1 {
+    margin-top: 26px;
+    font-family: "Noto Serif SC", "Songti SC", serif;
+    font-size: 88px; font-weight: 900; letter-spacing: 10px; color: #FFF8E6;
+  }
+  .intro h1 em {
+    font-style: normal;
+    background: linear-gradient(180deg, #FFF6D8, #E8C86A 55%, #C6A343);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .intro .sub { margin-top: 24px; font-size: 26px; letter-spacing: 5px; color: rgba(220,211,189,.55); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- 片头 0 – 1.6s -->
+  <div class="intro" id="intro" style="opacity:0; animation: introIn .8s ease .1s forwards, introOut .5s ease 1.5s forwards;">
+    <div class="ey">2026 · 长征胜利 90 周年</div>
+    <h1>从空白到<em>现在</em></h1>
+    <div class="sub">5 周 · 163 次提交 · 一个能走完长征的网站</div>
+  </div>
+
+  <!-- 5 个版本画面（每帧 3.4 秒，0.5 秒交叉淡入） -->
+  <div class="frame" id="f0" style="animation: show 17.2s linear 1.6s forwards;"><img src="hist/v1.png" alt="v1"></div>
+  <div class="frame" id="f1" style="animation: show 17.2s linear 5.0s forwards;"><img src="hist/v4.png" alt="v4"></div>
+  <div class="frame" id="f2" style="animation: show 17.2s linear 8.4s forwards;"><img src="hist/v6-tl.png" alt="v6"></div>
+  <div class="frame" id="f3" style="animation: show 17.2s linear 11.8s forwards;"><img src="hist/v9.png" alt="v9"></div>
+  <div class="frame" id="f4" style="animation: show 17.2s linear 15.2s forwards;"><img src="hist/now.png" alt="now"></div>
+
+  <!-- 角标（与画面同步） -->
+  <div class="tag" id="t0" style="animation: tagIn .4s ease 2.0s forwards, tagOut .4s ease 4.7s forwards;">
+    <div class="v">v1</div><div class="d">2026.10.15</div><div class="s">初版：红金配色 + 11 个节点</div>
+  </div>
+  <div class="tag" id="t1" style="animation: tagIn .4s ease 5.4s forwards, tagOut .4s ease 8.1s forwards;">
+    <div class="v">v4</div><div class="d">2026.10.20</div><div class="s">文献装帧：开场页与 3D 沙盘</div>
+  </div>
+  <div class="tag" id="t2" style="animation: tagIn .4s ease 8.8s forwards, tagOut .4s ease 11.5s forwards;">
+    <div class="v">v6</div><div class="d">2026.10.21</div><div class="s">第二个站：备赛纪实专题</div>
+  </div>
+  <div class="tag" id="t3" style="animation: tagIn .4s ease 12.2s forwards, tagOut .4s ease 14.9s forwards;">
+    <div class="v">v9</div><div class="d">2026.11.11</div><div class="s">游客模式：不登录也能玩</div>
+  </div>
+  <div class="tag" id="t4" style="animation: tagIn .4s ease 15.6s forwards;">
+    <div class="v">现在</div><div class="d">2026.11.19</div><div class="s">四栏完整：路线 / 地图 / 青春经管 / 我的</div>
+  </div>
+
+  <!-- 右上角文件数 -->
+  <div class="meta" id="m0" style="animation: tagIn .4s ease 2.0s forwards, tagOut .4s ease 4.7s forwards;">
+    <div class="files">18</div><div class="lb">个文件</div>
+  </div>
+  <div class="meta" id="m1" style="animation: tagIn .4s ease 5.4s forwards, tagOut .4s ease 8.1s forwards;">
+    <div class="files">155</div><div class="lb">个文件</div>
+  </div>
+  <div class="meta" id="m2" style="animation: tagIn .4s ease 8.8s forwards, tagOut .4s ease 11.5s forwards;">
+    <div class="files">252</div><div class="lb">个文件</div>
+  </div>
+  <div class="meta" id="m3" style="animation: tagIn .4s ease 12.2s forwards, tagOut .4s ease 14.9s forwards;">
+    <div class="files">360</div><div class="lb">个文件</div>
+  </div>
+  <div class="meta" id="m4" style="animation: tagIn .4s ease 15.6s forwards;">
+    <div class="files">392</div><div class="lb">个文件</div>
+  </div>
+
+  <!-- 底部进度条 -->
+  <div class="prog">
+    <i><b style="animation: bar 3.4s linear 1.6s forwards;"></b></i>
+    <i><b style="animation: bar 3.4s linear 5.0s forwards;"></b></i>
+    <i><b style="animation: bar 3.4s linear 8.4s forwards;"></b></i>
+    <i><b style="animation: bar 3.4s linear 11.8s forwards;"></b></i>
+    <i><b style="animation: bar 3.4s linear 15.2s forwards;"></b></i>
+  </div>
+</div>
+
+<style>
+  @keyframes introIn { to { opacity: 1; } }
+  @keyframes introOut { to { opacity: 0; } }
+  /* 每帧：进入 0.5s 淡入，保持，最后 0.5s 淡出 */
+  @keyframes show {
+    0%   { opacity: 0; }
+    3%   { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  #f4 { animation-fill-mode: forwards; }
+  #f4 { opacity: 1 !important; animation: none !important; }
+  #f4 img { opacity: 0; animation: show4 3.4s ease 15.2s forwards; }
+  @keyframes show4 { 0% { opacity: 0 } 15% { opacity: 1 } 100% { opacity: 1 } }
+  @keyframes tagIn { to { opacity: 1; } }
+  @keyframes tagOut { to { opacity: 0; } }
+  @keyframes bar { from { width: 0%; } to { width: 100%; } }
+</style>
+</body>
+</html>
