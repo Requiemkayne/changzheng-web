@@ -41,13 +41,29 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 /** 平滑滚动：分多步，模拟手指上滑 */
 async function smoothScroll(page, toY, duration = 700) {
-  const from = await page.evaluate(() => window.scrollY).catch(() => 0)
-  const steps = Math.max(6, Math.round(duration / 25))
-  for (let i = 1; i <= steps; i++) {
-    const y = from + (toY - from) * (i / steps)
-    await page.evaluate(v => window.scrollTo(0, v), y).catch(() => {})
-    await sleep(duration / steps)
+  // 关键教训：不要用「分很多步、每步一次 evaluate」来模拟平滑滚动。
+  // 长文章页面里图片解码会拖慢每次 evaluate（实测单次可达 100ms+），
+  // 30 多步下来一次滚动就要 3 秒，整支片子被拖到两分钟。
+  // 改成让浏览器自己平滑滚：一条 scroll-behavior + 一次 scrollTo，然后按需等待。
+  const ok = await page.evaluate(([y, ms]) => {
+    try {
+      const de = document.documentElement
+      const prev = de.style.scrollBehavior
+      de.style.scrollBehavior = 'smooth'
+      window.scrollTo(0, y)
+      // 滚完后把样式还原，免得影响后续定位
+      setTimeout(() => { de.style.scrollBehavior = prev }, ms + 120)
+      return true
+    } catch (e) { return false }
+  }, [toY, duration]).catch(() => false)
+
+  if (!ok) {
+    // 兜底：不支持就一次性跳过去
+    await page.evaluate(y => window.scrollTo(0, y), toY).catch(() => {})
+    await sleep(120)
+    return
   }
+  await sleep(duration)
 }
 
 /** 真实点击（鼠标移动 + 按下 + 停留 + 抬起），带可选脉冲环 */
@@ -192,6 +208,16 @@ async function runScene(scenePath, opts = {}) {
     if (st.scrollTo != null) {
       await smoothScroll(page, st.scrollTo, st.duration || 700)
       console.log(tag + `滚动到 ${st.scrollTo}`)
+      continue
+    }
+    if (st.scrollPercent != null) {
+      // 按文档百分比滚动：长文章各页高度不同，用百分比更省心
+      const target = await page.evaluate(pct => {
+        const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+        return Math.round(max * pct / 100)
+      }, st.scrollPercent).catch(() => 0)
+      await smoothScroll(page, target, st.duration || 900)
+      console.log(tag + `滚到 ${st.scrollPercent}%（${target}px）`)
       continue
     }
     if (st.scrollIntoView) {

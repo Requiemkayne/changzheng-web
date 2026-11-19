@@ -1,0 +1,193 @@
+{
+  "name": "栏目三-青春经管-主页与三篇报道-竖屏",
+  "outputName": "栏目三-青春经管-主页与三篇报道-竖屏",
+  "viewport": {
+    "width": 540,
+    "height": 960,
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "crf": 20
+  },
+  "start": "http://192.168.199.251:8088/competition-timeline/index.html?v=tlvid1",
+  "settle": 3200,
+  "tail": 900,
+  "steps": [
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 18,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 52,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 86,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 100,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 0,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "tap": "a[href*=\"series-1\"]",
+      "after": 2400
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 8,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 26,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 46,
+      "duration": 650
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 68,
+      "duration": 650
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 88,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 100,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "navigate": "http://192.168.199.251:8088/competition-timeline/series-2.html?v=tlvid1",
+      "after": 2800
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 12,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 38,
+      "duration": 650
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 66,
+      "duration": 650
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 92,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 100,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "navigate": "http://192.168.199.251:8088/competition-timeline/series-3.html?v=tlvid1",
+      "after": 2800
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 12,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 40,
+      "duration": 650
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 70,
+      "duration": 650
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 94,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    },
+    {
+      "scrollPercent": 100,
+      "duration": 550
+    },
+    {
+      "wait": 420
+    }
+  ]
+}
