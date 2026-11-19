@@ -1,0 +1,151 @@
+{
+  "name": "栏目二-地图-完整演示-竖屏",
+  "outputName": "栏目二-地图-完整演示-竖屏",
+  "viewport": {
+    "width": 540,
+    "height": 960,
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "crf": 20
+  },
+  "start": "http://192.168.199.251:8088/?v=mfull1#/map",
+  "settle": 4200,
+  "tail": 900,
+  "pre": {
+    "clearStorage": true,
+    "injectJsFile": "assets/buildin-map.js"
+  },
+  "steps": [
+    {
+      "wait": 400
+    },
+    {
+      "zoom": {
+        "sel": ".map-frame",
+        "scale": 1.18,
+        "ms": 650
+      }
+    },
+    {
+      "wait": 1000
+    },
+    {
+      "unzoom": {
+        "sel": ".map-frame",
+        "ms": 550
+      }
+    },
+    {
+      "wait": 11000
+    },
+    {
+      "eval": "document.querySelectorAll('.map-node')[0].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))",
+      "after": 1800
+    },
+    {
+      "wait": 1400
+    },
+    {
+      "zoom": {
+        "sel": ".map-float",
+        "scale": 1.35,
+        "ms": 600
+      }
+    },
+    {
+      "wait": 1600
+    },
+    {
+      "unzoom": {
+        "sel": ".map-float",
+        "ms": 550
+      }
+    },
+    {
+      "wait": 500
+    },
+    {
+      "eval": "document.querySelectorAll('.map-chip')[10].click()",
+      "after": 1700
+    },
+    {
+      "wait": 1300
+    },
+    {
+      "zoom": {
+        "sel": ".map-float",
+        "scale": 1.35,
+        "ms": 600
+      }
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "unzoom": {
+        "sel": ".map-float",
+        "ms": 550
+      }
+    },
+    {
+      "wait": 400
+    },
+    {
+      "eval": "(function(){var f=document.querySelector('.map-float'); if(f) f.style.display='none';})()",
+      "after": 500
+    },
+    {
+      "eval": "document.querySelectorAll('.map-mode-btn')[1].click()",
+      "after": 3000
+    },
+    {
+      "wait": 2600
+    },
+    {
+      "zoom": {
+        "sel": "#map3d-wrap",
+        "scale": 1.2,
+        "ms": 700
+      }
+    },
+    {
+      "wait": 2000
+    },
+    {
+      "unzoom": {
+        "sel": "#map3d-wrap",
+        "ms": 600
+      }
+    },
+    {
+      "wait": 500
+    },
+    {
+      "eval": "document.querySelectorAll('.map-mode-btn')[0].click()",
+      "after": 2400
+    },
+    {
+      "wait": 1800
+    },
+    {
+      "eval": "document.querySelector('#map-fx-btn').click()",
+      "after": 1400
+    },
+    {
+      "wait": 1400
+    },
+    {
+      "eval": "document.querySelector('#map-fx-btn').click()",
+      "after": 1800
+    },
+    {
+      "wait": 1800
+    }
+  ]
+}
