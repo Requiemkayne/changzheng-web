@@ -1,0 +1,58 @@
+{
+  "name": "栏目二-地图-构建过程-竖屏",
+  "outputName": "栏目二-地图-构建过程-竖屏",
+
+  "viewport": {
+    "width": 540,
+    "height": 960,
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "crf": 20
+  },
+
+  "start": "http://192.168.199.251:8088/?v=mb1#/map",
+  "settle": 4200,
+  "tail": 800,
+
+  "pre": {
+    "clearStorage": true,
+    "injectJsFile": "assets/buildin-map.js"
+  },
+
+  "steps": [
+    { "wait": 400 },
+
+    { "zoom": { "sel": ".map-frame", "scale": 1.22, "ms": 700 } },
+    { "wait": 1400 },
+    { "unzoom": { "sel": ".map-frame", "ms": 600 } },
+    { "wait": 500 },
+
+    { "scrollTo": 260, "duration": 900 },
+    { "wait": 900 },
+
+    { "zoom": { "sel": "svg", "scale": 1.5, "at": "center", "ms": 700 } },
+    { "wait": 1500 },
+    { "unzoom": { "sel": "svg", "ms": 600 } },
+    { "wait": 400 },
+
+    { "scrollTo": 0, "duration": 700 },
+    { "wait": 600 },
+
+    { "scrollTo": 520, "duration": 1000 },
+    { "wait": 800 },
+
+    { "zoom": { "sel": ".map-legend, .map-note", "scale": 1.4, "ms": 600 } },
+    { "wait": 1200 },
+    { "unzoom": { "sel": ".map-legend, .map-note", "ms": 550 } },
+
+    { "scrollTo": 0, "duration": 900 },
+    { "wait": 700 }
+  ]
+}

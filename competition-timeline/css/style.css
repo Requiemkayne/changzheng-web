@@ -1592,29 +1592,16 @@ html.gal-lock body { overflow: hidden; }
 }
 .to-top.is-on { opacity: 1; transform: none; pointer-events: auto; }
 
-/* ---- 宽屏：正文与目录并排（目录常驻右侧） ---- */
+/* ---- 宽屏：只给一点外框衬线，正文仍保持 480px 单列 ----
+ *
+ * 这里曾经把 .app 放宽到 960px 并让正文与目录并排，
+ * 结果在宽屏下内容和底部四栏导航（#tabbar 固定 max-width:480px）宽度对不上：
+ * 正文铺满 960，导航缩在中间 480，视觉上是两套栅格。
+ * 现在统一以 480px 为基准 —— 与主站 .page 一致，也与 tabbar 一致；
+ * 宽屏多余的空间用外边框和阴影收成一个"书页"，不再拉宽正文。
+ */
 @media (min-width: 900px) {
-  .app { max-width: 960px; }
-  .wrap.has-toc {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 238px;
-    gap: 30px;
-    align-items: start;
-  }
   .wrap.has-toc .article-body { min-width: 0; }
-  .wrap.has-toc .toc {
-    position: sticky;
-    top: 84px;
-    width: auto;
-    margin: 0;
-    padding: 14px 12px;
-    transform: none;
-    border-radius: var(--r-md);
-    border-right: 1px solid rgba(30, 74, 120, 0.22);
-    box-shadow: none;
-    max-height: calc(100vh - 120px);
-    overflow-y: auto;
-  }
 }
 
 /* 手机端目录按钮（固定贴右侧中部，不挡 tabBar） */
