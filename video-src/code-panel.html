@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>代码面板</title>
+<style>
+  :root {
+    --bg: #0C0809;
+    --panel: #14100F;
+    --line: rgba(198,163,67,.16);
+    --gold: #C6A343;
+    --gold-light: #E8C86A;
+    --ink: #DCD3BD;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 960px; height: 1080px;
+    background: var(--bg);
+    overflow: hidden;
+    font-family: "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+  }
+  #w { position: relative; width: 960px; height: 1080px; }
+
+  .head {
+    position: absolute; top: 0; left: 0; right: 0; height: 64px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 24px;
+    background: #1B1412;
+    border-bottom: 1px solid var(--line);
+    z-index: 3;
+  }
+  .head .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .head .r { background: #ff5f57; } .head .y { background: #febc2e; } .head .g { background: #28c840; }
+  .head .file {
+    margin-left: 14px;
+    font-family: Consolas, monospace; font-size: 19px; color: var(--gold-light);
+  }
+  .head .tag {
+    margin-left: auto; font-size: 14px; letter-spacing: 2px;
+    color: rgba(220,211,189,.38);
+  }
+
+  /* 代码视窗 */
+  .view {
+    position: absolute; top: 64px; left: 0; right: 0; bottom: 0;
+    overflow: hidden;
+  }
+  .lines {
+    padding: 18px 0 40px;
+    will-change: transform;
+  }
+  .ln {
+    display: flex;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 17px;
+    line-height: 26px;
+    white-space: pre;
+  }
+  .ln .no {
+    width: 54px; flex: none; text-align: right; padding-right: 18px;
+    color: rgba(220,211,189,.2);
+  }
+  .ln .tx { white-space: pre; }
+
+  /* 语法色 */
+  .k { color: #F08A5D; }
+  .f { color: #E8C86A; }
+  .s { color: #9CCB6A; }
+  .c { color: #6E6050; font-style: italic; }
+  .n { color: #8FC6E8; }
+  .pro { color: #C58FE8; }
+
+  /* 顶部渐隐（代码滚出时淡出） */
+  .fade-top {
+    position: absolute; top: 64px; left: 0; right: 0; height: 60px;
+    background: linear-gradient(180deg, #0C0809, transparent);
+    z-index: 2; pointer-events: none;
+  }
+  .fade-bot {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 90px;
+    background: linear-gradient(0deg, #0C0809, transparent);
+    z-index: 2; pointer-events: none;
+  }
+
+  /* 当前正在输入的行：高亮条 */
+  .ln.active { background: rgba(232,200,106,.055); }
+  .ln.active .tx { color: #FFF3CE; }
+</style>
+</head>
+<body>
+<div id="w">
+  <div class="head">
+    <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+    <span class="file" id="file">server/game.js</span>
+    <span class="tag" id="tag">服务端判分</span>
+  </div>
+  <div class="view">
+    <div class="lines" id="lines"></div>
+  </div>
+  <div class="fade-top"></div>
+  <div class="fade-bot"></div>
+</div>
+
+<script src="code-blocks.js"></script>
+<script>
+  // ---------- 四部分时间轴（与视频一致，90 秒） ----------
+  // 每个小节 = 一个代码块：{ key, file, tag, from, to, speed(行/秒) }
+  const SECTIONS = [
+    // 第一部分：路线 0 – 22
+    { key: 'p1a', file: 'server/game.js',            tag: '服务端判分 · 答案永不下发', from: 0,    to: 11,  speed: 5.6 },
+    { key: 'p1b', file: 'js/views/home.js',          tag: '首页 · 11 节点与进度',       from: 11,   to: 22,  speed: 5.2 },
+    // 第二部分：地图 22 – 45
+    { key: 'p2a', file: 'js/map3d.js',               tag: '3D 地形沙盘 · three.js',     from: 22,   to: 34,  speed: 5.4 },
+    { key: 'p2b', file: 'js/map-provinces.js',       tag: '省界数据 · 简化 0.04°',       from: 34,   to: 45,  speed: 5.0 },
+    // 第三部分：青春经管 45 – 68
+    { key: 'p3a', file: 'competition-timeline/server/server.js', tag: '专题站留言服务',    from: 45,   to: 57,  speed: 5.4 },
+    { key: 'p3b', file: 'competition-timeline/js/comments.js',   tag: '留言 · 按篇隔离',   from: 57,   to: 68,  speed: 5.2 },
+    // 第四部分：我的 68 – 90
+    { key: 'p4a', file: 'js/views/profile.js',       tag: '我的 · 打卡与成绩',          from: 68,   to: 78,  speed: 5.6 },
+    { key: 'p4b', file: 'js/api.js',                 tag: '游客模式判定',               from: 78,   to: 84,  speed: 6.4 },
+    { key: 'p4c', file: 'scripts/test-web.js',       tag: '63 项行为契约',              from: 84,   to: 90,  speed: 6.8 },
+  ];
+
+  const LINE_H = 26;
+  const VIEW_H = 1080 - 64;          // 代码视窗高度
+  const VISIBLE = Math.floor(VIEW_H / LINE_H) + 2;
+
+  const KW = /\b(const|let|var|function|return|if|else|for|while|of|in|new|throw|try|catch|await|async|class|this|null|true|false|undefined|typeof|instanceof|export|import|require|default|switch|case|break|continue|delete|void)\b/g;
+
+  function highlight(line) {
+    let s = String(line).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const store = [];
+    const park = (m, cls) => { store.push({ t: m, c: cls }); return '__PH' + (store.length - 1) + 'PH__'; };
+    s = s.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, m => park(m, 's'));
+    s = s.replace(/\/\/.*$/, m => park(m, 'c'));
+    s = s.replace(KW, '<span class="k">$1</span>');
+    s = s.replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+    s = s.replace(/\b([a-zA-Z_$][\w$]*)(?=\s*\()/g, '<span class="f">$1</span>');
+    s = s.replace(/__PH(\d+)PH__/g, (_, i) => {
+      const it = store[+i];
+      return '<span class="' + it.c + '">' + it.t + '</span>';
+    });
+    return s;
+  }
+
+  function renderAt(t) {
+    // 选当前小节
+    let sec = SECTIONS[SECTIONS.length - 1];
+    for (const s of SECTIONS) {
+      if (t >= s.from && t < s.to) { sec = s; break; }
+    }
+    const CODE = window.__CODE__ || {};
+    const raw = CODE[sec.key] || ['// 代码片段'];
+    const lines = raw;
+
+    document.getElementById('file').textContent = sec.file;
+    document.getElementById('tag').textContent = sec.tag;
+
+    const dur = sec.to - sec.from;
+    const local = Math.max(0, t - sec.from);
+
+    // 已显示的行数 = 速度 × 时间（上限为总行数）
+    const shown = Math.min(lines.length, Math.max(1, Math.floor(sec.speed * local) + 1));
+
+    // 滚动：让「最新一行」保持在视窗下部约 78% 的位置
+    const anchor = VIEW_H * 0.78;
+    let offset = 0;
+    if (shown > VISIBLE * 0.7) {
+      offset = (shown - 1) * LINE_H - anchor + LINE_H * 2;
+    }
+    offset = Math.max(0, offset);
+
+    let html = '';
+    for (let i = 0; i < shown; i++) {
+      const isActive = i === shown - 1;
+      const body = highlight(lines[i]);
+      html += '<div class="ln' + (isActive ? ' active' : '') + '"><span class="no">' + (i + 1) + '</span><span class="tx">' + body + '</span></div>';
+    }
+    const el = document.getElementById('lines');
+    el.innerHTML = html;
+    el.style.transform = 'translateY(' + (-offset) + 'px)';
+  }
+
+  window.__RENDER__ = renderAt;
+  const p = new URLSearchParams(location.search);
+  if (p.has('t')) renderAt(parseFloat(p.get('t')));
+</script>
+</body>
+</html>

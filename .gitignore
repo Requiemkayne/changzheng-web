@@ -72,3 +72,7 @@ video-src/frames/
 
 video-src/preview/
 video-src/test-frame*.png
+video-src/left/
+video-src/right/
+video-src/combined/
+video-src/pv/
