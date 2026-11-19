@@ -66,3 +66,9 @@ start-remote.ps1
 
 # 旧版画作备份（本地留一份便于回滚，不入库）
 samples/illustrations-old/
+
+# 视频渲染的中间帧序列（上千张 jpg，可由 stage.html 重出，不入库）
+video-src/frames/
+
+video-src/preview/
+video-src/test-frame*.png

@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>开发演示视频帧</title>
+<style>
+  :root {
+    --bg: #0E0508;
+    --red: #821626;
+    --red-deep: #4A0510;
+    --gold: #C6A343;
+    --gold-light: #E8C86A;
+    --paper: #F7F0DF;
+    --ink: #E8DFC8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 1920px; height: 1080px;
+    background: var(--bg);
+    overflow: hidden;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--ink);
+  }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+
+  /* 通用：整屏淡入淡出 */
+  .scene {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transition: none;
+  }
+
+  /* ---------- 片头 ---------- */
+  .title-wrap { text-align: center; }
+  .title-wrap .eyebrow {
+    font-size: 26px; letter-spacing: 10px; color: var(--gold);
+    margin-bottom: 34px;
+  }
+  .title-wrap h1 {
+    font-family: "Noto Serif SC", "Songti SC", serif;
+    font-size: 132px; font-weight: 900; letter-spacing: 12px;
+    color: #FFF8E6;
+    text-shadow: 0 8px 40px rgba(198,163,67,.35);
+  }
+  .title-wrap h1 em {
+    font-style: normal;
+    background: linear-gradient(180deg, #FFF6D8, #E8C86A 55%, #C6A343);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .title-wrap .sub {
+    margin-top: 30px; font-size: 34px; letter-spacing: 8px; color: var(--gold-light);
+  }
+  .title-wrap .hint {
+    margin-top: 60px; font-size: 22px; letter-spacing: 6px; color: rgba(232,223,200,.45);
+  }
+
+  /* ---------- 代码场景 ---------- */
+  .code-scene { padding: 70px 110px; align-items: stretch; }
+  .code-box {
+    width: 100%;
+    background: #16100F;
+    border: 1px solid rgba(198,163,67,.28);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6);
+    display: flex; flex-direction: column;
+  }
+  .code-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 18px 26px;
+    background: #1E1512;
+    border-bottom: 1px solid rgba(198,163,67,.18);
+  }
+  .code-head .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .code-head .r { background: #ff5f57; } .code-head .y { background: #febc2e; } .code-head .g { background: #28c840; }
+  .code-head .file {
+    margin-left: 16px; font-family: Consolas, monospace; font-size: 20px;
+    color: var(--gold-light); letter-spacing: .5px;
+  }
+  .code-head .tag {
+    margin-left: auto; font-size: 16px; letter-spacing: 3px;
+    color: rgba(232,223,200,.4);
+  }
+  .code-body {
+    padding: 26px 34px 34px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 23px; line-height: 1.62;
+    white-space: pre;
+    overflow: hidden;
+  }
+  .code-body .ln { display: flex; }
+  .code-body .no {
+    width: 56px; flex: none; text-align: right; padding-right: 22px;
+    color: rgba(232,223,200,.22);
+  }
+  .code-body .tx { white-space: pre; }
+  .code-body .caret {
+    display: inline-block; width: 11px; height: 26px;
+    background: var(--gold-light); vertical-align: -4px;
+    animation: none;
+  }
+  /* 语法着色 */
+  .k { color: #F08A5D; }        /* 关键字 */
+  .f { color: #E8C86A; }        /* 函数名 */
+  .s { color: #9CCB6A; }        /* 字符串 */
+  .c { color: #6B5B48; font-style: italic; }  /* 注释 */
+  .n { color: #8FC6E8; }        /* 数字 */
+  .p { color: #B8A98C; }        /* 标点 */
+
+  /* ---------- 网站截图场景 ---------- */
+  .shot-scene { padding: 0; }
+  .shot-frame {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 40px 100px rgba(0,0,0,.7), 0 0 0 1px rgba(198,163,67,.22);
+    background: #000;
+  }
+  .shot-frame img { display: block; }
+  .shot-caption {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 26px 34px;
+    background: linear-gradient(180deg, transparent, rgba(10,3,5,.92));
+    font-size: 24px; letter-spacing: 3px; color: var(--gold-light);
+  }
+  .shot-caption b { color: #FFF8E6; font-weight: 700; }
+
+  /* ---------- 收尾统计 ---------- */
+  .stats { text-align: center; }
+  .stats .row { display: flex; gap: 90px; justify-content: center; margin-bottom: 56px; }
+  .stats .item .num {
+    font-family: "Noto Serif SC", serif;
+    font-size: 110px; font-weight: 900;
+    background: linear-gradient(180deg, #FFF6D8, #E8C86A);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+  .stats .item .lb { margin-top: 16px; font-size: 24px; letter-spacing: 4px; color: rgba(232,223,200,.6); }
+  .stats .end {
+    font-family: "Noto Serif SC", serif;
+    font-size: 54px; letter-spacing: 10px; color: #FFF8E6;
+  }
+  .stats .foot { margin-top: 26px; font-size: 22px; letter-spacing: 6px; color: rgba(232,223,200,.4); }
+
+  /* 进度条（底部） */
+  /* 视频里不要进度条，保留节点但隐藏 */
+  #prog { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="prog"></div>
+</div>
+
+<script src="snippets.js"></script>
+<script>
+  // ---------- 时间轴（秒） ----------
+  const TL = [
+    { id: 'title',  start: 0,   end: 4.5 },
+    { id: 'score',  start: 4.5, end: 14.5 },
+    { id: 'home',   start: 14.5, end: 22.5 },
+    { id: 'map3d',  start: 22.5, end: 32.5 },
+    { id: 'map2d',  start: 32.5, end: 40.5 },
+    { id: 'guest',  start: 40.5, end: 50.5 },
+    { id: 'login',  start: 50.5, end: 58.5 },
+    { id: 'quiz',   start: 58.5, end: 66.5 },
+    { id: 'tl',     start: 66.5, end: 73.5 },
+    { id: 'test',   start: 73.5, end: 82.5 },
+    { id: 'stats',  start: 82.5, end: 90.0 },
+  ];
+  const TOTAL = 90.0;
+
+  const SNIPPETS = window.__SNIPPETS__ || {};
+
+  const CODE_META = {
+    score: { file: 'server/game.js', tag: '服务端判分 · 答案永不下发' },
+    map3d: { file: 'js/map3d.js', tag: '3D 地形沙盘 · three.js' },
+    guest: { file: 'js/api.js', tag: '游客模式判定' },
+    test:  { file: 'scripts/test-web.js', tag: '63 项行为契约' },
+  };
+
+  const SHOT_META = {
+    home:        { img: 'shot-home.png',        cap: '<b>首页</b> · 11 个历史节点 · 进度与通关数' },
+    map2d:       { img: 'shot-map2d.png',       cap: '<b>2D 路线图</b> · 真实省界 · 敌我态势 · 图例' },
+    login:       { img: 'shot-login.png',       cap: '<b>登录页</b> · 下方「游客模式 · 不用账号先体验」' },
+    quiz:        { img: 'shot-quiz.png',        cap: '<b>答题</b> · 3 题 60 分通关 · 顶部游客提示' },
+    tl:          { img: 'shot-tl.png',          cap: '<b>专题站</b> · 备赛纪实三篇 · 留言与影像' },
+  };
+
+  // ---------- 简易语法着色 ----------
+  // 思路：先把「字符串 / 注释」抽成占位符，再做关键字与数字替换，
+  // 最后把占位符还原并套上颜色 span —— 否则关键字替换会连 span 的 class 一起改，产出坏 HTML。
+  const KW = /\b(const|let|var|function|return|if|else|for|while|of|in|new|throw|try|catch|await|async|class|this|null|true|false|undefined|typeof|instanceof)\b/g;
+
+  function highlight(line) {
+    let s = String(line)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const store = [];
+    const park = (m, cls) => {
+      store.push({ text: m, cls: cls });
+      return '__PH' + (store.length - 1) + 'PH__';
+    };
+    // 字符串（单引号 / 双引号 / 反引号）
+    s = s.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, m => park(m, 's'));
+    // 行注释
+    s = s.replace(/\/\/.*$/, m => park(m, 'c'));
+    // 关键字 / 数字 / 函数名
+    s = s.replace(KW, '<span class="k">$1</span>');
+    s = s.replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+    s = s.replace(/\b([a-zA-Z_$][\w$]*)(?=\s*\()/g, '<span class="f">$1</span>');
+    // 还原
+    s = s.replace(/__PH(\d+)PH__/g, (_, i) => {
+      const it = store[+i];
+      return '<span class="' + it.cls + '">' + it.text + '</span>';
+    });
+    return s;
+  }
+
+  // ---------- 渲染 ----------
+  function renderAt(t) {
+    const stage = document.getElementById('stage')
+    // 清掉旧场景
+    Array.from(stage.querySelectorAll('.scene')).forEach(e => e.remove())
+    // 进度条
+    document.getElementById('prog').style.width = (t / TOTAL * 100) + '%'
+
+    const cur = TL.find(s => t >= s.start && t < s.end) || TL[TL.length - 1]
+    const local = t - cur.start
+    const dur = cur.end - cur.start
+    const fadeIn = Math.min(1, local / 0.45)
+    const fadeOut = Math.min(1, (dur - local) / 0.45)
+    const alpha = Math.max(0, Math.min(fadeIn, fadeOut))
+
+    if (cur.id === 'title') return renderTitle(stage, alpha, local)
+    if (cur.id === 'stats') return renderStats(stage, alpha, local, dur)
+    if (CODE_META[cur.id]) return renderCode(stage, alpha, local, dur, cur.id)
+    if (SHOT_META[cur.id]) return renderShot(stage, alpha, local, dur, cur.id)
+  }
+
+  function renderTitle(stage, alpha, local) {
+    const d = document.createElement('div')
+    d.className = 'scene'
+    d.style.opacity = alpha
+    d.innerHTML = `
+      <div class="title-wrap">
+        <div class="eyebrow">2026 · 长征胜利 90 周年</div>
+        <h1>重走<em>长征</em>路</h1>
+        <div class="sub">计算机系 · 数字新长征主题学习平台</div>
+        <div class="hint">开发纪实</div>
+      </div>`
+    stage.appendChild(d)
+  }
+
+  function renderCode(stage, alpha, local, dur, key) {
+    const meta = CODE_META[key]
+    const lines = (typeof SNIPPETS[key] === 'string')
+      ? SNIPPETS[key].split('\n')
+      : (SNIPPETS[key] || ['// 代码片段'])
+    const d = document.createElement('div')
+    d.className = 'scene code-scene'
+    d.style.opacity = alpha
+
+    // 打字进度：0.8s 后开始，用 75% 的时长打完所有行
+    const typeStart = 0.8
+    const typeSpan = dur * 0.72
+    const p = Math.max(0, Math.min(1, (local - typeStart) / typeSpan))
+    const totalChars = lines.reduce((a, l) => a + l.length, 0) || 1
+    let budget = Math.floor(totalChars * p)
+    let out = ''
+    let caretLine = -1
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i]
+      const take = Math.max(0, Math.min(l.length, budget))
+      budget -= take
+      const done = take >= l.length && take > 0
+      if (!done && take > 0 && caretLine < 0) caretLine = i
+      const body = done ? highlight(l) : (take > 0 ? highlight(l.slice(0, take)) : '')
+      out += `<div class="ln"><span class="no">${i + 1}</span><span class="tx">${body}</span></div>`
+    }
+    if (caretLine >= 0) {
+      const markers = out.split('<div class="ln">')
+      // markers[0] 是空串，第 i+1 项对应第 i 行
+      const idx = caretLine + 1
+      if (markers[idx]) markers[idx] = markers[idx].replace('</span></div>', '<span class="caret"></span></span></div>')
+      out = markers.join('<div class="ln">')
+    }
+    if (caretLine < 0 && p < 1) {
+      // 还没开始打，光标停在第一行前
+      out = out.replace('<div class="ln"><span class="no">1</span><span class="tx">',
+                        '<div class="ln"><span class="no">1</span><span class="tx"><span class="caret"></span>')
+    }
+
+    d.innerHTML = `
+      <div class="code-box">
+        <div class="code-head">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="file">${meta.file}</span>
+          <span class="tag">${meta.tag}</span>
+        </div>
+        <div class="code-body">${out}</div>
+      </div>`
+    stage.appendChild(d)
+  }
+
+  function renderShot(stage, alpha, local, dur, key) {
+    const meta = SHOT_META[key]
+    const d = document.createElement('div')
+    d.className = 'scene shot-scene'
+    d.style.opacity = alpha
+
+    // 缓慢推近：1.0 → 1.05
+    const k = 1 + 0.05 * Math.min(1, local / dur)
+    // 图片按高度贴合，留 60px 上下边
+    const h = 1080 - 120
+    d.innerHTML = `
+      <div class="shot-frame" style="height:${h}px; transform: scale(${k});">
+        <img src="${meta.img}" style="height:${h}px; width:auto;">
+        <div class="shot-caption">${meta.cap}</div>
+      </div>`
+    stage.appendChild(d)
+  }
+
+  function renderStats(stage, alpha, local, dur) {
+    const d = document.createElement('div')
+    d.className = 'scene'
+    d.style.opacity = alpha
+    const items = [
+      { n: 11, lb: '个历史节点' },
+      { n: 33, lb: '道节点题' },
+      { n: 163, lb: '次提交' },
+      { n: 5, lb: '周完成' },
+    ]
+    const p = Math.min(1, local / (dur * 0.6))
+    d.innerHTML = `
+      <div class="stats">
+        <div class="row">
+          ${items.map(it => `
+            <div class="item">
+              <div class="num">${Math.round(it.n * p)}</div>
+              <div class="lb">${it.lb}</div>
+            </div>`).join('')}
+        </div>
+        <div class="end">重走长征路 · 数字新长征</div>
+        <div class="foot">上海市经济管理学校　计算机系团总支</div>
+      </div>`
+    stage.appendChild(d)
+  }
+
+  // ---------- 启动 ----------
+  window.__RENDER__ = renderAt
+  window.__TOTAL__ = TOTAL
+
+  // 帧模式：?t=12.34 渲染该时刻
+  const params = new URLSearchParams(location.search)
+  if (params.has('t')) {
+    renderAt(parseFloat(params.get('t')))
+  }
+</script>
+</body>
+</html>
