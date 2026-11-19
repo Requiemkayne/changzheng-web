@@ -53,12 +53,12 @@
   .ln {
     display: flex;
     font-family: Consolas, "Courier New", monospace;
-    font-size: 17px;
-    line-height: 26px;
+    font-size: 20px;
+    line-height: 34px;
     white-space: pre;
   }
   .ln .no {
-    width: 54px; flex: none; text-align: right; padding-right: 18px;
+    width: 62px; flex: none; text-align: right; padding-right: 20px;
     color: rgba(220,211,189,.2);
   }
   .ln .tx { white-space: pre; }
@@ -122,7 +122,7 @@
     { key: 'p4c', file: 'scripts/test-web.js',       tag: '63 项行为契约',              from: 84,   to: 90,  speed: 6.8 },
   ];
 
-  const LINE_H = 26;
+  const LINE_H = 34;
   const VIEW_H = 1080 - 64;          // 代码视窗高度
   const VISIBLE = Math.floor(VIEW_H / LINE_H) + 2;
 
@@ -144,10 +144,15 @@
     return s;
   }
 
+  function currentSections() {
+    return (window.__SECTIONS__ && window.__SECTIONS__.length) ? window.__SECTIONS__ : SECTIONS;
+  }
+
   function renderAt(t) {
+    const list = currentSections();
     // 选当前小节
-    let sec = SECTIONS[SECTIONS.length - 1];
-    for (const s of SECTIONS) {
+    let sec = list[list.length - 1];
+    for (const s of list) {
       if (t >= s.from && t < s.to) { sec = s; break; }
     }
     const CODE = window.__CODE__ || {};
@@ -160,8 +165,10 @@
     const dur = sec.to - sec.from;
     const local = Math.max(0, t - sec.from);
 
-    // 已显示的行数 = 速度 × 时间（上限为总行数）
-    const shown = Math.min(lines.length, Math.max(1, Math.floor(sec.speed * local) + 1));
+    // 一开始就铺满一屏（28 行），之后按速度继续增加 → 观感上像「一直在往下读代码」，
+    // 而不是从 1 行慢慢长出来、下半屏一直空着。
+    const INITIAL_LINES = 28;
+    const shown = Math.min(lines.length, INITIAL_LINES + Math.floor(sec.speed * local));
 
     // 滚动：让「最新一行」保持在视窗下部约 78% 的位置
     const anchor = VIEW_H * 0.78;
@@ -183,6 +190,8 @@
   }
 
   window.__RENDER__ = renderAt;
+  // 供 render-section.js 覆盖为单栏目段落表
+  window.__RENDER_OVERRIDE__ = function (t) { renderAt(t); };
   const p = new URLSearchParams(location.search);
   if (p.has('t')) renderAt(parseFloat(p.get('t')));
 </script>
