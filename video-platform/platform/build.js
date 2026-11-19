@@ -69,40 +69,62 @@ async function smoothScroll(page, toY, duration = 700) {
 /** 真实点击（鼠标移动 + 按下 + 停留 + 抬起），带可选脉冲环 */
 async function tap(page, sel, opts = {}) {
   const loc = page.locator(sel).first()
-  const box = await loc.boundingBox().catch(() => null)
-  if (!box) {
+  const n = await loc.count().catch(() => 0)
+
+  if (!n) {
     if (opts.optional) return false
     throw new Error('tap: 选择器没命中 → ' + sel)
   }
-  const x = box.x + box.width / 2
-  const y = box.y + box.height / 2
 
-  // 点击脉冲（默认开，可用 ring:false 关掉）
+  // 1) 脉冲环（纯视觉，位置按元素当前包围盒算）
   if (opts.ring !== false) {
-    await page.evaluate(([px, py]) => {
-      const d = document.createElement('div')
-      d.style.cssText = `position:fixed;left:${px}px;top:${py}px;width:64px;height:64px;margin:-32px 0 0 -32px;
-        border-radius:50%;border:3px solid rgba(232,200,106,.95);
-        background:radial-gradient(circle,rgba(232,200,106,.4),transparent 62%);
-        box-shadow:0 0 26px rgba(232,200,106,.75);pointer-events:none;z-index:99999;
-        animation:__pulse .6s ease-out forwards`
-      if (!document.getElementById('__pulseKf')) {
-        const st = document.createElement('style')
-        st.id = '__pulseKf'
-        st.textContent = '@keyframes __pulse{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.3);opacity:0}}'
-        document.head.appendChild(st)
-      }
-      document.body.appendChild(d)
-      setTimeout(() => d.remove(), 800)
-    }, [x, y]).catch(() => {})
-    await sleep(80)
+    const box = await loc.boundingBox().catch(() => null)
+    if (box) {
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      await page.evaluate(([px, py]) => {
+        const d = document.createElement('div')
+        d.style.cssText = `position:fixed;left:${px}px;top:${py}px;width:64px;height:64px;margin:-32px 0 0 -32px;
+          border-radius:50%;border:3px solid rgba(232,200,106,.95);
+          background:radial-gradient(circle,rgba(232,200,106,.4),transparent 62%);
+          box-shadow:0 0 26px rgba(232,200,106,.75);pointer-events:none;z-index:99999;
+          animation:__pulse .6s ease-out forwards`
+        if (!document.getElementById('__pulseKf')) {
+          const st = document.createElement('style')
+          st.id = '__pulseKf'
+          st.textContent = '@keyframes __pulse{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.3);opacity:0}}'
+          document.head.appendChild(st)
+        }
+        document.body.appendChild(d)
+        setTimeout(() => d.remove(), 800)
+      }, [x, y]).catch(() => {})
+      await sleep(90)
+    }
   }
 
-  await page.mouse.move(x, y)
-  await sleep(opts.hoverMs || 80)
-  await page.mouse.down()
-  await sleep(opts.holdMs || 130)   // 按住 130ms，让 :active 有帧可看
-  await page.mouse.up()
+  // 2) 原生 click：自动滚动到可见、等待可点击、必要时穿透遮挡
+  let ok = true
+  await loc.click({ timeout: 6000 }).catch(async () => {
+    // 被遮挡就强制点
+    await loc.click({ force: true, timeout: 4000 }).catch(() => { ok = false })
+  })
+
+  if (!ok) {
+    // 最后兜底：DOM click
+    ok = await page.evaluate(s => {
+      const el = document.querySelector(s)
+      if (!el) return false
+      el.scrollIntoView({ block: 'center' })
+      el.click()
+      return true
+    }, sel).catch(() => false)
+    if (!ok) {
+      if (opts.optional) return false
+      throw new Error('tap: 点击失败 → ' + sel)
+    }
+  }
+
+  await sleep(opts.holdMs ?? 140)   // 让按压态有帧可看
   return true
 }
 
@@ -159,11 +181,10 @@ async function runScene(scenePath, opts = {}) {
       // 预登录：POST /api/login 拿 token 写进 localStorage，密码不出现
       const { username, password } = scene.pre.login
       // 用 page.request 发请求，不需要先打开页面
+      const loginUrl = scene.pre.loginUrl || (new URL(scene.start).origin + '/api/login')
       const token = await (async () => {
         try {
-          const r = await page.request.post(scene.start.replace(/[?#].*$/, '/api/login'), {
-            data: { username, password },
-          })
+          const r = await page.request.post(loginUrl, { data: { username, password } })
           const j = await r.json()
           return j && j.token ? j.token : ''
         } catch (e) { return '' }
@@ -227,6 +248,26 @@ async function runScene(scenePath, opts = {}) {
       }, st.scrollIntoView).catch(() => {})
       await sleep(st.wait || 700)
       console.log(tag + `滚到元素 ${st.scrollIntoView}`)
+      continue
+    }
+    if (st.fill) {
+      // { fill: { sel, text, delay?: 逐字间隔ms, clear?: true } }
+      const f = typeof st.fill === 'string' ? { sel: st.fill, text: st.text } : st.fill
+      const loc = page.locator(f.sel).first()
+      const n = await loc.count().catch(() => 0)
+      if (!n) {
+        console.log(tag + '! 输入框没找到 ' + f.sel)
+      } else {
+        await loc.scrollIntoViewIfNeeded().catch(() => {})
+        await sleep(200)
+        if (f.clear !== false) await loc.fill('').catch(() => {})
+        // pressSequentially 逐字输入，录制出来看得见在打字
+        await loc.pressSequentially(String(f.text), { delay: f.delay != null ? f.delay : 55 }).catch(async () => {
+          await loc.fill(String(f.text)).catch(() => {})
+        })
+        console.log(tag + '输入 "' + String(f.text).slice(0, 20) + '"')
+      }
+      await sleep(st.after ?? 400)
       continue
     }
     if (st.tap) {

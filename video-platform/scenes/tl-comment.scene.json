@@ -1,0 +1,115 @@
+{
+  "name": "栏目三-留言区-匿名留言演示-竖屏",
+  "outputName": "栏目三-留言区-匿名留言演示-竖屏",
+  "viewport": {
+    "width": 540,
+    "height": 960,
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "crf": 20
+  },
+  "start": "http://192.168.199.251:8088/competition-timeline/series-3.html?v=cmt1",
+  "settle": 3400,
+  "tail": 900,
+  "steps": [
+    {
+      "wait": 600
+    },
+    {
+      "scrollPercent": 84,
+      "duration": 750
+    },
+    {
+      "wait": 700
+    },
+    {
+      "scrollPercent": 95,
+      "duration": 650
+    },
+    {
+      "wait": 800
+    },
+    {
+      "tap": "#cmt-open",
+      "after": 900
+    },
+    {
+      "wait": 500
+    },
+    {
+      "fill": {
+        "sel": "#cmt-name",
+        "text": "",
+        "delay": 40
+      },
+      "after": 400
+    },
+    {
+      "wait": 300
+    },
+    {
+      "fill": {
+        "sel": "#cmt-text",
+        "text": "三篇报道一口气看完，从岗位分工到朝夕备赛，把一个团队怎么把金奖磨出来的过程讲得很清楚。向所有参训师生致敬！",
+        "delay": 32
+      },
+      "after": 500
+    },
+    {
+      "wait": 600
+    },
+    {
+      "scrollIntoView": "button.cmt-submit"
+    },
+    {
+      "wait": 400
+    },
+    {
+      "tap": "button.cmt-submit",
+      "after": 2200
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "scrollPercent": 97,
+      "duration": 700
+    },
+    {
+      "wait": 900
+    },
+    {
+      "wait": 1000
+    },
+    {
+      "eval": "(function(){var c=document.querySelector('.cmt-compose-close, #cmt-close'); if(c) c.click();})()",
+      "after": 700
+    },
+    {
+      "scrollIntoView": ".cmt-item"
+    },
+    {
+      "wait": 1600
+    },
+    {
+      "scrollPercent": 100,
+      "duration": 600
+    },
+    {
+      "wait": 1200
+    }
+  ],
+  "pre": {
+    "login": {
+      "username": "2402240101",
+      "password": "111111"
+    },
+    "loginUrl": "http://192.168.199.251:8088/api/login"
+  }
+}
