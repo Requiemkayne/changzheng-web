@@ -26,23 +26,10 @@
       "wait": 400
     },
     {
-      "zoom": {
+      "flash": {
         "sel": ".map-frame",
-        "scale": 1.18,
-        "ms": 650
+        "ms": 850
       }
-    },
-    {
-      "wait": 1000
-    },
-    {
-      "unzoom": {
-        "sel": ".map-frame",
-        "ms": 550
-      }
-    },
-    {
-      "wait": 11000
     },
     {
       "eval": "document.querySelectorAll('.map-node')[0].dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))",
@@ -52,23 +39,10 @@
       "wait": 1400
     },
     {
-      "zoom": {
+      "flash": {
         "sel": ".map-float",
-        "scale": 1.35,
-        "ms": 600
+        "ms": 850
       }
-    },
-    {
-      "wait": 1600
-    },
-    {
-      "unzoom": {
-        "sel": ".map-float",
-        "ms": 550
-      }
-    },
-    {
-      "wait": 500
     },
     {
       "eval": "document.querySelectorAll('.map-chip')[10].click()",
@@ -78,23 +52,10 @@
       "wait": 1300
     },
     {
-      "zoom": {
+      "flash": {
         "sel": ".map-float",
-        "scale": 1.35,
-        "ms": 600
+        "ms": 850
       }
-    },
-    {
-      "wait": 1500
-    },
-    {
-      "unzoom": {
-        "sel": ".map-float",
-        "ms": 550
-      }
-    },
-    {
-      "wait": 400
     },
     {
       "eval": "(function(){var f=document.querySelector('.map-float'); if(f) f.style.display='none';})()",
@@ -108,23 +69,10 @@
       "wait": 2600
     },
     {
-      "zoom": {
+      "flash": {
         "sel": "#map3d-wrap",
-        "scale": 1.2,
-        "ms": 700
+        "ms": 850
       }
-    },
-    {
-      "wait": 2000
-    },
-    {
-      "unzoom": {
-        "sel": "#map3d-wrap",
-        "ms": 600
-      }
-    },
-    {
-      "wait": 500
     },
     {
       "eval": "document.querySelectorAll('.map-mode-btn')[0].click()",

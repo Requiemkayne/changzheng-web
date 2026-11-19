@@ -218,6 +218,39 @@ async function runScene(scenePath, opts = {}) {
       console.log(tag + `高亮 ${st.highlight}`)
       continue
     }
+    if (st.flash) {
+      // 强调：不放大，改为「由透明逐渐浮现 + 金色光晕」
+      // { flash: { sel, ms } }
+      const f = typeof st.flash === 'string' ? { sel: st.flash } : st.flash
+      const ms = f.ms || 850
+      // 第一步：压到几乎透明 + 提亮 + 加光晕
+      await page.evaluate(([sel, ms]) => {
+        const el = document.querySelector(sel)
+        if (!el) return
+        el.style.transition = 'none'
+        el.style.opacity = '0.12'
+        el.style.filter = 'brightness(1.45)'
+        el.style.boxShadow = '0 0 0 2px rgba(232,200,106,.85), 0 0 42px rgba(232,200,106,.5)'
+        el.style.borderRadius = '10px'
+        el.style.transition = 'opacity ' + ms + 'ms cubic-bezier(.22,.86,.24,1), filter ' + ms + 'ms ease, box-shadow ' + ms + 'ms ease'
+        // 下一帧开始浮现
+        requestAnimationFrame(() => {
+          el.style.opacity = '1'
+          el.style.filter = 'none'
+        })
+      }, [f.sel, ms]).catch(() => {})
+      await sleep(ms + 900)
+      // 光晕保持一会儿后收掉
+      await page.evaluate(sel => {
+        const el = document.querySelector(sel)
+        if (!el) return
+        el.style.transition = 'box-shadow .8s ease'
+        el.style.boxShadow = ''
+      }, f.sel).catch(() => {})
+      await sleep(700)
+      console.log(tag + '浮现强调 ' + f.sel)
+      continue
+    }
     if (st.zoom) {
       // 特写：把某个元素放大到画面中央（借鉴参考片的局部放大效果）
       // { zoom: { sel, scale, at：'center'|'top', ms } }

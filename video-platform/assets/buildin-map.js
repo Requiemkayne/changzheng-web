@@ -52,6 +52,21 @@
     'body.__mapbuild-lock .map-node.map-on{opacity:1 !important;animation:mapNodeIn .5s cubic-bezier(.22,.86,.24,1) both}',
     '@keyframes mapNodeIn{0%{opacity:0;transform:scale(.55)}60%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}',
 
+    /* 3D 沙盘：给 canvas 加很轻的呼吸，让画面"活着"（相机本身不自动转） */
+    '@keyframes map3dBreathe{',
+    '0%{transform:scale(1) translateY(0)}',
+    '50%{transform:scale(1.012) translateY(-1.5px)}',
+    '100%{transform:scale(1) translateY(0)}',
+    '}',
+    '#map3d-wrap canvas, .map3d-wrap canvas, .map3d canvas{',
+    'animation:map3dBreathe 7s ease-in-out infinite !important;',
+    'transform-origin:center center',
+    '}',
+
+    /* 强调：由透明逐渐浮现（不放大） */
+    '.__flash-on{transition:opacity .85s ease, filter .85s ease, box-shadow .85s ease}',
+    '.__flash-hold{box-shadow:0 0 0 2px rgba(232,200,106,.85), 0 0 42px rgba(232,200,106,.5) !important;border-radius:10px}',
+
     /* 路线：先设虚线再收 offset，形成「画出来」的效果 */
     'body.__mapbuild-lock .map-route-anim{stroke-dasharray:1 1;stroke-dashoffset:1}',
     'body.__mapbuild-lock .map-route-anim{opacity:1 !important;transition:stroke-dashoffset 1.35s linear;stroke-dashoffset:0 !important}'
