@@ -1,0 +1,15 @@
+{
+  "name": "cz-video-platform",
+  "private": true,
+  "version": "1.0.0",
+  "description": "长征网站演示视频生产平台：声明式场景脚本 → Playwright 真录屏 → ffmpeg 后期",
+  "scripts": {
+    "build": "node platform/build.js",
+    "one": "node platform/build.js",
+    "list": "node platform/build.js --list",
+    "doctor": "node platform/build.js --doctor"
+  },
+  "dependencies": {
+    "playwright": "^1.65.1"
+  }
+}

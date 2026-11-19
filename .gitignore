@@ -80,3 +80,7 @@ video-src/out/
 video-src/chk/
 video-src/rec/
 video-src/chk2/
+video-platform/node_modules/
+video-platform/output/.tmp/
+video-platform/output/.chk/
+video-platform/output/*.mp4

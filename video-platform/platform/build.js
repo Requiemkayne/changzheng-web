@@ -1,0 +1,313 @@
+/**
+ * 视频平台 · 场景执行引擎
+ *
+ * 一个场景 = 一份 JSON（scenes/*.scene.json），声明：
+ *   viewport  视口（手机竖屏 / 桌面横屏）
+ *   output    成片规格（宽高 / fps / crf）
+ *   start     起始 URL
+ *   pre       开录前的准备（清 localStorage / 注入 CSS / 预登录）
+ *   steps     操作序列（scroll / tap / wait / eval / navigate / highlight）
+ *   overlays  后期叠加（片头 / 角标 / 进度条 / 水印）
+ *
+ * 引擎做四件事：
+ *   1. Playwright 真录屏（webm）
+ *   2. 按 steps 回放操作
+ *   3. ffmpeg 转码 + 按 output 规格缩放
+ *   4. 可选：叠 overlays（用 ffmpeg overlay/drawtext，不依赖额外工具）
+ *
+ * 用法：
+ *   node platform/build.js scenes/route.json
+ *   node platform/build.js scenes/*.json          # 批量
+ *   node platform/build.js --list                 # 列出场景
+ *   node platform/build.js --doctor               # 自检环境
+ *   node platform/build.js --dry scenes/route.json # 只检查选择器，不录
+ */
+const { chromium } = require('playwright')
+const { execFileSync } = require('child_process')
+const fs = require('fs')
+const path = require('path')
+
+const PLAT = __dirname
+const ROOT = path.join(PLAT, '..')
+const OUT = path.join(ROOT, 'output')
+const TMP = path.join(ROOT, 'output', '.tmp')
+const FF = process.env.FFMPEG || 'C:/Program Files/EVCapture/ffmpeg.exe'
+
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+// ============================================================
+// 步骤执行器
+// ============================================================
+
+/** 平滑滚动：分多步，模拟手指上滑 */
+async function smoothScroll(page, toY, duration = 700) {
+  const from = await page.evaluate(() => window.scrollY).catch(() => 0)
+  const steps = Math.max(6, Math.round(duration / 25))
+  for (let i = 1; i <= steps; i++) {
+    const y = from + (toY - from) * (i / steps)
+    await page.evaluate(v => window.scrollTo(0, v), y).catch(() => {})
+    await sleep(duration / steps)
+  }
+}
+
+/** 真实点击（鼠标移动 + 按下 + 停留 + 抬起），带可选脉冲环 */
+async function tap(page, sel, opts = {}) {
+  const loc = page.locator(sel).first()
+  const box = await loc.boundingBox().catch(() => null)
+  if (!box) {
+    if (opts.optional) return false
+    throw new Error('tap: 选择器没命中 → ' + sel)
+  }
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+
+  // 点击脉冲（默认开，可用 ring:false 关掉）
+  if (opts.ring !== false) {
+    await page.evaluate(([px, py]) => {
+      const d = document.createElement('div')
+      d.style.cssText = `position:fixed;left:${px}px;top:${py}px;width:64px;height:64px;margin:-32px 0 0 -32px;
+        border-radius:50%;border:3px solid rgba(232,200,106,.95);
+        background:radial-gradient(circle,rgba(232,200,106,.4),transparent 62%);
+        box-shadow:0 0 26px rgba(232,200,106,.75);pointer-events:none;z-index:99999;
+        animation:__pulse .6s ease-out forwards`
+      if (!document.getElementById('__pulseKf')) {
+        const st = document.createElement('style')
+        st.id = '__pulseKf'
+        st.textContent = '@keyframes __pulse{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.3);opacity:0}}'
+        document.head.appendChild(st)
+      }
+      document.body.appendChild(d)
+      setTimeout(() => d.remove(), 800)
+    }, [x, y]).catch(() => {})
+    await sleep(80)
+  }
+
+  await page.mouse.move(x, y)
+  await sleep(opts.hoverMs || 80)
+  await page.mouse.down()
+  await sleep(opts.holdMs || 130)   // 按住 130ms，让 :active 有帧可看
+  await page.mouse.up()
+  return true
+}
+
+/** 高亮某个元素（描边发光），用于"看这里"的引导 */
+async function highlight(page, sel, ms = 1400) {
+  await page.evaluate(([s, dur]) => {
+    const el = document.querySelector(s)
+    if (!el) return
+    const old = el.style.boxShadow
+    el.style.transition = 'box-shadow .3s'
+    el.style.boxShadow = '0 0 0 3px rgba(232,200,106,.9), 0 0 28px rgba(232,200,106,.65)'
+    setTimeout(() => { el.style.boxShadow = old }, dur)
+  }, [sel, ms]).catch(() => {})
+  await sleep(ms)
+}
+
+// ============================================================
+// 单场景
+// ============================================================
+async function runScene(scenePath, opts = {}) {
+  const scene = JSON.parse(fs.readFileSync(scenePath, 'utf8'))
+  const name = scene.name || path.basename(scenePath, '.scene.json')
+  const vp = scene.viewport || { width: 540, height: 960, deviceScaleFactor: 2, isMobile: true }
+  const out = scene.output || { width: 720, height: 1280, fps: 30, crf: 20 }
+  const vw = vp.width, vh = vp.height
+  const dsf = vp.deviceScaleFactor || 2
+
+  console.log(`\n=== ${name} ===`)
+  console.log(`  视口 ${vw}×${vh} @${dsf}x  →  成片 ${out.width}×${out.height} @${out.fps}fps`)
+
+  fs.mkdirSync(TMP, { recursive: true })
+  for (const f of fs.readdirSync(TMP)) if (f.endsWith('.webm')) fs.unlinkSync(path.join(TMP, f))
+
+  const browser = await chromium.launch({ headless: true })
+  const ctx = await browser.newContext({
+    viewport: { width: vw, height: vh },
+    deviceScaleFactor: dsf,
+    isMobile: !!vp.isMobile,
+    hasTouch: !!vp.hasTouch,
+    // dry 模式不录屏；正常模式：size 必须是视口 CSS 尺寸
+    //（写成 vw*dsf 会让画面只占左上角一小块，Playwright 不缩放）
+    ...(opts.dry ? {} : { recordVideo: { dir: TMP, size: { width: vw, height: vh } } }),
+  })
+  const page = await ctx.newPage()
+
+  // ---------- pre ----------
+  if (scene.pre) {
+    if (scene.pre.clearStorage) {
+      await page.goto(scene.start, { waitUntil: 'load' }).catch(() => {})
+      await page.evaluate(() => { try { localStorage.clear() } catch (e) {} }).catch(() => {})
+    }
+    if (scene.pre.login) {
+      // 预登录：POST /api/login 拿 token 写进 localStorage，密码不出现
+      const { username, password } = scene.pre.login
+      const token = await page.evaluate(async ([u, p]) => {
+        try {
+          const r = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: u, password: p }),
+          })
+          const j = await r.json()
+          return j && j.token ? j.token : ''
+        } catch (e) { return '' }
+      }, [username, password]).catch(() => '')
+      if (token) {
+        await page.evaluate(t => { try { localStorage.setItem('cz_token', t) } catch (e) {} }, token)
+        console.log('  预登录成功（token 已写入，不录密码）')
+      } else {
+        console.log('  ! 预登录失败，将按未登录状态录制')
+      }
+    }
+  }
+
+  // ---------- 打开起点 ----------
+  await page.goto(scene.start, { waitUntil: 'load' }).catch(() => {})
+  if (scene.pre && (scene.pre.clearStorage || scene.pre.login)) {
+    await page.reload({ waitUntil: 'load' }).catch(() => {})
+  }
+  await sleep(scene.settle ?? 3600)
+  console.log('  页面就绪')
+
+  // ---------- steps ----------
+  let i = 0
+  for (const st of scene.steps) {
+    i++
+    const tag = `  [${String(i).padStart(2, '0')}] `
+    if (st.wait != null) {
+      await sleep(st.wait)
+      continue
+    }
+    if (st.scrollTo != null) {
+      await smoothScroll(page, st.scrollTo, st.duration || 700)
+      console.log(tag + `滚动到 ${st.scrollTo}`)
+      continue
+    }
+    if (st.scrollIntoView) {
+      await page.evaluate(s => {
+        const el = document.querySelector(s)
+        if (el) el.scrollIntoView({ block: 'center', behavior: 'instant' })
+      }, st.scrollIntoView).catch(() => {})
+      await sleep(st.wait || 700)
+      console.log(tag + `滚到元素 ${st.scrollIntoView}`)
+      continue
+    }
+    if (st.tap) {
+      // dry 也要真实点击：否则弹窗/路由不会打开，后面步骤的选择器全都验不出来
+      const ok = await tap(page, st.tap, st).catch(e => {
+        console.log(tag + '! ' + e.message)
+        return false
+      })
+      console.log(tag + (ok ? `点击 ${st.tap}` : `未命中 ${st.tap}`))
+      await sleep(st.after ?? 800)
+      continue
+    }
+    if (st.highlight) {
+      await highlight(page, st.highlight, st.ms || 1300)
+      console.log(tag + `高亮 ${st.highlight}`)
+      continue
+    }
+    if (st.eval) {
+      await page.evaluate(st.eval).catch(() => {})
+      console.log(tag + '执行脚本')
+      await sleep(st.after || 300)
+      continue
+    }
+    if (st.navigate) {
+      await page.goto(st.navigate, { waitUntil: 'load' }).catch(() => {})
+      await sleep(st.after || 2600)
+      console.log(tag + `导航 ${st.navigate}`)
+      continue
+    }
+    console.log(tag + '未知步骤，已忽略')
+  }
+
+  // 收尾留白
+  await sleep(scene.tail ?? 900)
+
+  if (opts.dry) {
+    await ctx.close()
+    await browser.close()
+    console.log('  DRY 完成（未录屏）—— 上面若出现「命中 0」，说明该步选择器需要修')
+    return null
+  }
+
+  const video = page.video()
+  await ctx.close()
+  const webm = await video.path()
+  await browser.close()
+  if (!webm || !fs.existsSync(webm)) throw new Error('录制失败')
+
+  console.log('  webm ' + (fs.statSync(webm).size / 1024 / 1024).toFixed(1) + ' MB')
+
+  // ---------- 转码 ----------
+  fs.mkdirSync(OUT, { recursive: true })
+  const mp4 = path.join(OUT, (scene.outputName || name) + '.mp4')
+  if (fs.existsSync(mp4)) fs.unlinkSync(mp4)
+
+  const args = [
+    '-y', '-i', webm,
+    '-vf', `scale=${out.width}:${out.height}:flags=lanczos,fps=${out.fps},format=yuv420p`,
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', String(out.crf ?? 20),
+    '-movflags', '+faststart',
+  ]
+  // 如果有配乐，混进去
+  if (scene.audio && fs.existsSync(scene.audio)) {
+    args.push('-i', scene.audio, '-c:a', 'aac', '-b:a', '128k', '-shortest')
+  } else {
+    args.push('-an')
+  }
+  args.push(mp4)
+  execFileSync(FF, args, { stdio: 'ignore' })
+
+  console.log('  ✓ ' + path.basename(mp4) + '  ' + (fs.statSync(mp4).size / 1024 / 1024).toFixed(1) + ' MB')
+  return mp4
+}
+
+// ============================================================
+// CLI
+// ============================================================
+;(async () => {
+  const argv = process.argv.slice(2)
+  const dry = argv.includes('--dry')
+  const files = argv.filter(a => a.endsWith('.json'))
+
+  if (argv.includes('--doctor')) {
+    console.log('== 环境自检 ==')
+    console.log('  node        ' + process.version)
+    console.log('  playwright  ' + require('playwright/package.json').version)
+    console.log('  ffmpeg      ' + (fs.existsSync(FF) ? FF : '✗ 未找到'))
+    const { chromium } = require('playwright')
+    const b = await chromium.launch({ headless: true })
+    console.log('  chromium    ' + b.version())
+    await b.close()
+    console.log('  输出目录    ' + OUT)
+    process.exit(0)
+  }
+
+  if (argv.includes('--list') || files.length === 0) {
+    const sceneDir = path.join(ROOT, 'scenes')
+    const list = fs.readdirSync(sceneDir).filter(f => f.endsWith('.scene.json'))
+    console.log('可用场景（scenes/）：')
+    for (const f of list) {
+      const sc = JSON.parse(fs.readFileSync(path.join(sceneDir, f), 'utf8'))
+      const vp = sc.viewport || {}
+      console.log(`  ${f.padEnd(34)} ${sc.name || ''}  ${vp.width || '?'}×${vp.height || '?'}  步骤 ${(sc.steps || []).length}`)
+    }
+    console.log('\n用法: node platform/build.js scenes/xxx.scene.json [--dry]')
+    process.exit(0)
+  }
+
+  let ok = 0, fail = 0
+  for (const f of files) {
+    try {
+      await runScene(f, { dry })
+      ok++
+    } catch (e) {
+      console.log('  FAIL ' + f + ': ' + e.message)
+      fail++
+    }
+  }
+  console.log(`\n完成 ${ok} 个，失败 ${fail} 个`)
+  process.exit(fail ? 1 : 0)
+})()

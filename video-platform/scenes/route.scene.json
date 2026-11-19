@@ -1,0 +1,65 @@
+{
+  "name": "栏目一-路线-竖屏",
+  "outputName": "栏目一-路线-竖屏",
+
+  "viewport": {
+    "width": 540,
+    "height": 960,
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "crf": 20
+  },
+
+  "start": "http://192.168.199.251:8088/?v=vp1#/",
+  "settle": 3600,
+  "tail": 900,
+
+  "pre": {
+    "clearStorage": true
+  },
+
+  "steps": [
+    { "wait": 1400 },
+
+    { "scrollTo": 520, "duration": 760 },
+    { "wait": 900 },
+
+    { "scrollTo": 1180, "duration": 820 },
+    { "wait": 800 },
+
+    { "highlight": ".route-tab", "ms": 900 },
+
+    { "scrollTo": 0, "duration": 700 },
+    { "wait": 700 },
+
+    { "scrollTo": 470, "duration": 700 },
+    { "wait": 600 },
+    { "tap": "[data-code=\"ruijin\"]", "after": 2100 },
+
+    { "tap": ".unlock-skip", "after": 1000 },
+
+    { "scrollTo": 420, "duration": 700 },
+    { "wait": 1200 },
+
+    { "scrollIntoView": "#read-check" },
+    { "tap": "#read-check", "after": 700 },
+
+    { "tap": "#btn-checkin", "after": 1600 },
+
+    { "scrollIntoView": "#go-quiz" },
+    { "wait": 500 },
+    { "tap": "#go-quiz", "after": 1900 },
+
+    { "wait": 700 },
+    { "tap": ".option", "after": 1300 },
+
+    { "tap": "#btn-next", "after": 2200 }
+  ]
+}
