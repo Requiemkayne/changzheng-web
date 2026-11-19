@@ -135,37 +135,48 @@ async function runScene(scenePath, opts = {}) {
   // ---------- pre ----------
   if (scene.pre) {
     if (scene.pre.clearStorage) {
-      await page.goto(scene.start, { waitUntil: 'load' }).catch(() => {})
-      await page.evaluate(() => { try { localStorage.clear() } catch (e) {} }).catch(() => {})
+      // 用 addInitScript 在每次文档加载前清，避免为了清存储多 goto 几次
+      //（多加载几次会让录屏录到「已完整渲染」的中间态，画面会闪）
+      await ctx.addInitScript(() => { try { localStorage.clear() } catch (e) {} })
     }
     if (scene.pre.login) {
       // 预登录：POST /api/login 拿 token 写进 localStorage，密码不出现
       const { username, password } = scene.pre.login
-      const token = await page.evaluate(async ([u, p]) => {
+      // 用 page.request 发请求，不需要先打开页面
+      const token = await (async () => {
         try {
-          const r = await fetch('/api/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: u, password: p }),
+          const r = await page.request.post(scene.start.replace(/[?#].*$/, '/api/login'), {
+            data: { username, password },
           })
           const j = await r.json()
           return j && j.token ? j.token : ''
         } catch (e) { return '' }
-      }, [username, password]).catch(() => '')
+      })()
       if (token) {
-        await page.evaluate(t => { try { localStorage.setItem('cz_token', t) } catch (e) {} }, token)
-        console.log('  预登录成功（token 已写入，不录密码）')
+        await ctx.addInitScript(t => { try { localStorage.setItem('cz_token', t) } catch (e) {} }, token)
+        console.log('  预登录成功（token 由 initScript 每次加载写入，密码不出现）')
       } else {
         console.log('  ! 预登录失败，将按未登录状态录制')
       }
     }
   }
 
+  // ---------- 开录前注入脚本（必须在 goto 之前，用 addInitScript 才不会闪）----------
+  if (scene.pre && scene.pre.injectJsFile) {
+    const jsPath = path.isAbsolute(scene.pre.injectJsFile)
+      ? scene.pre.injectJsFile
+      : path.join(ROOT, scene.pre.injectJsFile)
+    if (fs.existsSync(jsPath)) {
+      const code = fs.readFileSync(jsPath, 'utf8')
+      await page.addInitScript({ content: code })
+      console.log('  注入脚本 ' + path.basename(jsPath))
+    } else {
+      console.log('  ! 注入脚本不存在 ' + jsPath)
+    }
+  }
+
   // ---------- 打开起点 ----------
   await page.goto(scene.start, { waitUntil: 'load' }).catch(() => {})
-  if (scene.pre && (scene.pre.clearStorage || scene.pre.login)) {
-    await page.reload({ waitUntil: 'load' }).catch(() => {})
-  }
   await sleep(scene.settle ?? 3600)
   console.log('  页面就绪')
 
@@ -205,6 +216,38 @@ async function runScene(scenePath, opts = {}) {
     if (st.highlight) {
       await highlight(page, st.highlight, st.ms || 1300)
       console.log(tag + `高亮 ${st.highlight}`)
+      continue
+    }
+    if (st.zoom) {
+      // 特写：把某个元素放大到画面中央（借鉴参考片的局部放大效果）
+      // { zoom: { sel, scale, at：'center'|'top', ms } }
+      const z = typeof st.zoom === 'string' ? { sel: st.zoom } : st.zoom
+      await page.evaluate(z => {
+        const el = document.querySelector(z.sel)
+        if (!el) return
+        const r = el.getBoundingClientRect()
+        const scale = z.scale || 1.6
+        const originY = z.at === 'top' ? 'top' : 'center'
+        el.style.transition = 'transform ' + (z.ms || 700) + 'ms cubic-bezier(.22,.86,.24,1)'
+        el.style.transformOrigin = 'center ' + originY
+        el.style.transform = 'scale(' + scale + ')'
+        el.style.zIndex = '50'
+        el.style.position = 'relative'
+      }, { sel: z.sel, scale: z.scale || 1.6, at: z.at || 'center', ms: z.ms || 700 }).catch(() => {})
+      await sleep((z.ms || 700) + 260)
+      console.log(tag + '特写 ' + z.sel + ' ×' + (z.scale || 1.6))
+      continue
+    }
+    if (st.unzoom) {
+      const u = typeof st.unzoom === 'string' ? { sel: st.unzoom } : st.unzoom
+      await page.evaluate(u => {
+        const el = document.querySelector(u.sel)
+        if (!el) return
+        el.style.transition = 'transform ' + (u.ms || 700) + 'ms cubic-bezier(.22,.86,.24,1)'
+        el.style.transform = 'scale(1)'
+      }, { sel: u.sel, ms: u.ms || 700 }).catch(() => {})
+      await sleep((u.ms || 700) + 200)
+      console.log(tag + '还原 ' + u.sel)
       continue
     }
     if (st.eval) {

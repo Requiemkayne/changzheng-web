@@ -1,0 +1,61 @@
+{
+  "name": "栏目一-构建过程-竖屏",
+  "outputName": "栏目一-构建过程-竖屏",
+
+  "viewport": {
+    "width": 540,
+    "height": 960,
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "crf": 20
+  },
+
+  "start": "http://192.168.199.251:8088/?v=bi1#/",
+  "settle": 3800,
+  "tail": 700,
+
+  "pre": {
+    "clearStorage": true,
+    "injectJsFile": "assets/buildin-route.js"
+  },
+
+  "steps": [
+    { "wait": 300 },
+
+    { "zoom": { "sel": ".hero", "scale": 1.34, "at": "top", "ms": 620 } },
+    { "wait": 900 },
+    { "unzoom": { "sel": ".hero", "ms": 560 } },
+    { "wait": 400 },
+
+    { "scrollTo": 300, "duration": 900 },
+    { "wait": 700 },
+
+    { "zoom": { "sel": ".hero-stats", "scale": 1.5, "ms": 620 } },
+    { "wait": 1100 },
+    { "unzoom": { "sel": ".hero-stats", "ms": 520 } },
+    { "wait": 300 },
+
+    { "scrollTo": 0, "duration": 700 },
+    { "wait": 400 },
+
+    { "scrollTo": 900, "duration": 1100 },
+    { "wait": 500 },
+    { "zoom": { "sel": "[data-code=\"zunyi\"]", "scale": 1.35, "ms": 600 } },
+    { "wait": 1000 },
+    { "unzoom": { "sel": "[data-code=\"zunyi\"]", "ms": 520 } },
+
+    { "scrollTo": 1700, "duration": 1200 },
+    { "wait": 600 },
+    { "scrollTo": 2500, "duration": 1100 },
+    { "wait": 700 },
+    { "scrollTo": 0, "duration": 900 },
+    { "wait": 600 }
+  ]
+}
