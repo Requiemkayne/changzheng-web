@@ -1,0 +1,133 @@
+{
+  "name": "栏目四-我的-登录设置与成绩-竖屏",
+  "outputName": "栏目四-我的-登录设置与成绩-竖屏",
+  "viewport": {
+    "width": 540,
+    "height": 960,
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "output": {
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "crf": 20
+  },
+  "start": "http://192.168.199.251:8088/?v=pfv2#/profile",
+  "settle": 3400,
+  "tail": 900,
+  "pre": {},
+  "steps": [
+    {
+      "eval": "(function(){try{localStorage.clear()}catch(e){};return 1})()",
+      "after": 300
+    },
+    {
+      "eval": "location.reload()",
+      "after": 3200
+    },
+    {
+      "wait": 1000
+    },
+    {
+      "tap": ".guest-login-btn",
+      "after": 2000
+    },
+    {
+      "wait": 900
+    },
+    {
+      "fill": {
+        "sel": "#auth-username",
+        "text": "demo",
+        "delay": 150
+      },
+      "after": 500
+    },
+    {
+      "wait": 400
+    },
+    {
+      "fill": {
+        "sel": "#auth-password",
+        "text": "demo1234",
+        "delay": 150
+      },
+      "after": 600
+    },
+    {
+      "wait": 600
+    },
+    {
+      "tap": "#auth-submit",
+      "after": 2600
+    },
+    {
+      "wait": 900
+    },
+    {
+      "eval": "location.hash = '#/profile'",
+      "after": 2600
+    },
+    {
+      "wait": 1400
+    },
+    {
+      "tap": "#settings-entry",
+      "after": 2400
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "tap": "#settings-back",
+      "after": 2200
+    },
+    {
+      "wait": 1400
+    },
+    {
+      "eval": "(function(){var t=document.querySelectorAll('.section-title'); for(var i=0;i<t.length;i++){ if((t[i].innerText||'').indexOf('节点成绩')>=0){ t[i].click(); return 1; } } })()",
+      "after": 1500
+    },
+    {
+      "wait": 1300
+    },
+    {
+      "scrollPercent": 22,
+      "duration": 800
+    },
+    {
+      "wait": 1100
+    },
+    {
+      "scrollPercent": 34,
+      "duration": 800
+    },
+    {
+      "wait": 1000
+    },
+    {
+      "eval": "(function(){var t=document.querySelectorAll('.section-title'); for(var i=0;i<t.length;i++){ if((t[i].innerText||'').indexOf('我的足迹')>=0){ t[i].click(); return 1; } } })()",
+      "after": 1600
+    },
+    {
+      "wait": 1300
+    },
+    {
+      "scrollPercent": 46,
+      "duration": 850
+    },
+    {
+      "wait": 1200
+    },
+    {
+      "scrollPercent": 58,
+      "duration": 850
+    },
+    {
+      "wait": 1300
+    }
+  ]
+}

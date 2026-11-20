@@ -185,6 +185,39 @@ recordVideo: { size: { width: vw, height: vh } }
 
 ---
 
+### ⑤ pre.clearStorage 会和「登录成功后的 reload」打架
+
+`pre.clearStorage` 是用 `addInitScript` 实现的——**每次文档加载都清一次**。
+但主站登录成功后前端会 `location.reload()`，于是 token 刚写进 localStorage
+就被下一次加载清掉，页面又变回游客态。
+
+**症状**：视频里明明输了账号密码点了登录，回到「我的」还是游客。
+
+**改法**：场景里不要用 `pre.clearStorage`，改成开头一次性清：
+
+```json
+{ "steps": [
+    { "eval": "(function(){try{localStorage.clear()}catch(e){};return 1})()", "after": 300 },
+    { "eval": "location.reload()", "after": 3200 },
+    ...
+  ] }
+```
+
+### ⑥ 登录成功后 hash 停在 #/login
+
+主站登录成功后写入 token 并 reload，但 hash 仍是 `#/login`，
+而该页在已登录状态下渲染成了首页内容。要进「我的」得显式切回去：
+
+```json
+{ "eval": "location.hash = '#/profile'", "after": 2600 }
+```
+
+### ⑦ 单屏页面上 scrollPercent 全是 0
+
+「我的」「设置」在展开折叠项之前只有 960px（正好一屏），
+`document.scrollHeight - innerHeight = 0`，所以 `scrollPercent` 滚不动。
+**先点开折叠项让页面变长，再滚。**
+
 ## 七、常见追问
 
 **Q：为什么 `playwright` 装在 `video-platform/` 而不是仓库根？**
