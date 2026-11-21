@@ -62,6 +62,10 @@ def take_function(rel, marker, max_lines=95, min_lines=34, fixed=None):
 SECTIONS = [
     {
         'title': '栏目一 · 路线',
+        'videos': [
+            ('视频\\栏目一-路线-竖屏.mp4', '31.8 秒', '点节点 → 打卡 → 挑战答题，完整操作过程'),
+            ('视频\\栏目一-构建过程-竖屏.mp4', '25.6 秒', '首页从空白开始，标题 / 统计 / 页签 / 节点逐个浮现'),
+        ],
         'intro': '11 个节点串成一条长征路：打开首页看到进度，点节点读内容，勾选到达，挑战答题。'
                  '判分只在服务端做，题目下发时就把答案剥掉。',
         'parts': [
@@ -80,6 +84,10 @@ SECTIONS = [
     },
     {
         'title': '栏目二 · 地图',
+        'videos': [
+            ('视频\\栏目二-地图-完整演示-竖屏.mp4', '38.8 秒', '地图构建 → 点节点弹浮窗 → 切 3D 沙盘 → 天气开关'),
+            ('视频\\栏目二-地图-构建过程-竖屏.mp4', '23.3 秒', '外框 / 省界 / 地形 / 态势 / 主路线 / 11 个节点逐个浮现'),
+        ],
         'intro': '内联 SVG 画的 2D 长征路线图 + three.js 的 3D 地形沙盘，两个视角共用一套节点数据，'
                  '再叠一层天气特效。',
         'parts': [
@@ -98,6 +106,10 @@ SECTIONS = [
     },
     {
         'title': '栏目三 · 青春经管',
+        'videos': [
+            ('视频\\栏目三-青春经管-主页与三篇报道-竖屏.mp4', '36.0 秒', '专题站主页 + 三篇备赛纪实报道滑动展示'),
+            ('视频\\栏目三-留言区-匿名留言演示-竖屏.mp4', '27.3 秒', '写留言 → 提交 → 待审核 → 已通过的留言列表'),
+        ],
         'intro': '备赛攻坚纪实专题站：一个总览页 + 三篇正文页，每篇自带按篇隔离的留言区，'
                  '主站把它的留言接口反代出去，后台只在本机可见。',
         'parts': [
@@ -117,6 +129,9 @@ SECTIONS = [
     },
     {
         'title': '栏目四 · 我的',
+        'videos': [
+            ('视频\\栏目四-我的-登录设置与成绩-竖屏.mp4', '46.4 秒', '点登录 → 输账号密码 → 设置页 → 节点成绩 → 我的足迹'),
+        ],
         'intro': '账号体系：游客态可玩但成绩只存本机，登录后进度上云；'
                  '「节点成绩」「我的足迹」把打卡记录摊开给人看。',
         'parts': [
@@ -156,6 +171,10 @@ total = 0
 for sec in SECTIONS:
     out.append('\n---\n')
     out.append('## ' + sec['title'] + '\n')
+    if sec.get('videos'):
+        for vp, dur, desc in sec['videos']:
+            out.append('- 对应视频：`' + vp + '`（' + dur + '）— ' + desc)
+        out.append('')
     out.append(sec['intro'] + '\n')
     num = sec['title'].split('·')[0].replace('栏目', '').strip()
     for i, part in enumerate(sec['parts'], 1):
@@ -179,6 +198,83 @@ out.append('| 来源 | 仓库真实源码，未改写 |')
 out.append('')
 
 io.open(OUT, 'w', encoding='utf-8').write('\n'.join(out))
+
+# ============================================================
+# 同时输出一份纯文本版（记事本能直接打开，代码用等宽分隔线框住）
+# ============================================================
+LINE = '=' * 78
+SUB = '-' * 78
+TIL = '~' * 78
+
+txt = []
+txt.append(LINE)
+txt.append('  四栏目代码对照  ·  长征网站')
+txt.append(LINE)
+txt.append('')
+txt.append('本文件按四个栏目组织代码，每段标明：')
+txt.append('    · 属于哪个栏目、对应哪几支视频')
+txt.append('    · 这段代码在做什么')
+txt.append('    · 对应视频里的哪个画面')
+txt.append('')
+txt.append('视频目录：视频\\')
+txt.append('代码来源：仓库真实源码，未做改写；按函数名定位，数大括号配对截到函数结束。')
+txt.append('')
+
+for sec in SECTIONS:
+    txt.append('')
+    txt.append(LINE)
+    txt.append('  ' + sec['title'])
+    txt.append(LINE)
+    txt.append('')
+    if sec.get('videos'):
+        txt.append('对应视频：')
+        for vp, dur, desc in sec['videos']:
+            txt.append('    · ' + vp)
+            txt.append('      ' + dur + '　' + desc)
+        txt.append('')
+    txt.append('栏目简介：')
+    txt.append('    ' + sec['intro'])
+    txt.append('')
+
+    num = sec['title'].split('·')[0].replace('栏目', '').strip()
+    for i, part in enumerate(sec['parts'], 1):
+        seg = take_function(part['file'], part['marker'], fixed=part.get('fixed'))
+        txt.append('')
+        txt.append(SUB)
+        txt.append('  【' + num + '.' + str(i) + '】 ' + part['file'] + '　（' + str(len(seg)) + ' 行）')
+        txt.append(SUB)
+        txt.append('')
+        txt.append('这段在做什么：')
+        txt.append('    ' + part['what'])
+        txt.append('')
+        txt.append('对应画面：' + part['maps'].replace('对应画面：', ''))
+        txt.append('')
+        txt.append(TIL)
+        txt.extend(seg)
+        txt.append(TIL)
+        txt.append('')
+
+txt.append('')
+txt.append(LINE)
+txt.append('  汇总')
+txt.append(LINE)
+txt.append('')
+txt.append('    栏目数       4')
+txt.append('    代码段数     12')
+txt.append('    代码总行数   ' + str(total))
+txt.append('    视频数       7 支（720×1280 · 30fps）')
+txt.append('')
+txt.append('    栏目一 · 路线        视频/栏目一-路线-竖屏.mp4 / 栏目一-构建过程-竖屏.mp4')
+txt.append('    栏目二 · 地图        视频/栏目二-地图-完整演示-竖屏.mp4 / 栏目二-地图-构建过程-竖屏.mp4')
+txt.append('    栏目三 · 青春经管    视频/栏目三-青春经管-主页与三篇报道-竖屏.mp4 / 栏目三-留言区-匿名留言演示-竖屏.mp4')
+txt.append('    栏目四 · 我的        视频/栏目四-我的-登录设置与成绩-竖屏.mp4')
+txt.append('')
+
+TXT_OUT = os.path.join(ROOT, '四栏目代码对照.txt')
+# CRLF：记事本打开更友好
+io.open(TXT_OUT, 'w', encoding='utf-8', newline='\r\n').write('\n'.join(txt))
+print('已生成: ' + TXT_OUT)
+print('大小: %.1f KB' % (os.path.getsize(TXT_OUT) / 1024))
 print('已生成: ' + OUT)
 print('大小: %.1f KB' % (os.path.getsize(OUT) / 1024))
 print('代码总行数: %d' % total)
