@@ -1,0 +1,173 @@
+// ==================== competition-timeline/server/server.js ====================
+
+function rateLimited(map, ip, limit) {
+  const now = Date.now();
+  const arr = (map.get(ip) || []).filter((t) => now - t < RATE_WINDOW);
+  if (arr.length >= limit) { map.set(ip, arr); return true; }
+  arr.push(now);
+  map.set(ip, arr);
+  if (map.size > 5000) map.clear();
+  return false;
+}
+
+/* ---------------- 初始管理员 ---------------- */
+
+(function bootstrapAdmin() {
+  if (qUserCount.get().n > 0) return;
+
+  const envPw = process.env.ADMIN_PASSWORD;
+  const pw = envPw || crypto.randomBytes(9).toString('base64').replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+  const id = 'u' + crypto.randomBytes(6).toString('hex');
+  qUserInsert.run(id, 'admin', hashPassword(pw), 'owner', Date.now());
+
+  const note = [
+    '初始管理员账号（仅首次启动生成）',
+    '==============================',
+    '用户名: admin',
+    '密  码: ' + pw,
+    '',
+    '登录地址: http://127.0.0.1:' + PORT + '/admin',
+    '',
+    '登录后请立即修改密码，然后删除本文件。',
+  ].join('\r\n');
+
+  try { fs.writeFileSync(path.join(__dirname, '初始管理员.txt'), note, 'utf8'); } catch (e) { /* 忽略 */ }
+
+  console.log('');
+
+
+// ==================== competition-timeline/js/comments.js ====================
+
+/* ============================================================
+   留言区
+   存储策略（自动选择）：
+     1) 服务端 SQLite —— 有 server/server.js 在运行时，留言存数据库、所有人共享
+     2) 浏览器 localStorage —— 没有服务时（直接双击 index.html）降级为本地存储
+   两种模式都支持发表、删除、字数提示；渲染一律用 textContent，天然防 XSS
+   按篇隔离：篇目取自页面 <html data-page="...">，服务端用 ?page= 过滤，
+   本地降级用「前缀:篇目」的存储键；series-1 沿用旧键，历史留言不丢
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var MAX = 200;
+  var LS_NAME = 'tl-comments-name';
+
+  // 归属篇目：由页面在 <html data-page="...">（或 <body data-page>）声明，
+  // 读不到就回退 series-1（与服务端缺省一致），不在这里硬编码某一篇
+  var PAGE = (function () {
+    var v = document.documentElement ? document.documentElement.getAttribute('data-page') : '';
+    if (!v && document.body) v = document.body.getAttribute('data-page') || '';
+    return v || 'series-1';
+  })();
+
+  // 本地存储按篇隔离；series-1 沿用旧键 tl-comments-v1，旧留言照常读得到
+  var LS_KEY = PAGE === 'series-1' ? 'tl-comments-v1' : 'tl-comments-v1:' + PAGE;
+
+  var form = document.getElementById('cmt-form');
+  var nameEl = document.getElementById('cmt-name');
+  var textEl = document.getElementById('cmt-text');
+  var leftEl = document.getElementById('cmt-left');
+  var countEl = document.querySelector('.cmt-count');
+  var hintEl = document.getElementById('cmt-hint');
+  var listEl = document.getElementById('cmt-list');
+  var emptyEl = document.getElementById('cmt-empty');
+  var submitEl = form ? form.querySelector('.cmt-submit') : null;
+  var openEl = document.getElementById('cmt-open');
+  var composeEl = document.getElementById('cmt-compose');
+  var closeEl = document.getElementById('cmt-close');
+  var totalEl = document.getElementById('cmt-total');
+
+  if (!form || !textEl || !listEl) return;
+
+  /* ---------------- 存储后端 ---------------- */
+
+  var API = (location.protocol === 'file:')
+    ? 'http://127.0.0.1:8899/api/comments'
+    : '/api/comments';
+
+  var mode = 'local';   // 'server' | 'local'
+  var OWN_KEY = 'tl-comments-own';   // 本机留言的归属令牌 { id: token }
+
+  /* ---------------- 归属令牌（只存本机，用于删自己的留言） ---------------- */
+
+  function ownLoad() {
+    try {
+      var raw = localStorage.getItem(OWN_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function ownSave(map) {
+    try { localStorage.setItem(OWN_KEY, JSON.stringify(map)); } catch (e) { /* 忽略 */ }
+  }
+
+  function ownRemember(id, token) {
+    if (!id || !token) return;
+    var map = ownLoad();
+    map[id] = token;
+    ownSave(map);
+  }
+
+  function ownForget(id) {
+    var map = ownLoad();
+    if (Object.prototype.hasOwnProperty.call(map, id)) {
+      delete map[id];
+      ownSave(map);
+    }
+  }
+
+  function ownToken(id) {
+    var map = ownLoad();
+    return map[id] || null;
+  }
+
+  function apiFetch(url, opts, timeout) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = null;
+    var o = Object.assign({}, opts || {});
+    if (ctrl) {
+      o.signal = ctrl.signal;
+      timer = setTimeout(function () { ctrl.abort(); }, timeout || 4000);
+    }
+
+
+// ==================== server/server.js ====================
+
+const COMMENTS_UPSTREAM = new URL(process.env.COMMENTS_UPSTREAM || 'http://127.0.0.1:8899')
+const UPSTREAM_HOST = COMMENTS_UPSTREAM.hostname
+const UPSTREAM_PORT = Number(COMMENTS_UPSTREAM.port) || 80
+
+function isCommentsApi(pathname) {
+  return pathname === '/api/comments' || pathname.startsWith('/api/comments/')
+}
+
+// 流式透传：后端已自带 CORS，这里只搬运方法/路径/body 与必要的响应头（含 Set-Cookie）
+function proxyComments(req, res, u, user) {
+  const headers = {}
+  for (const k of ['content-type', 'content-length', 'accept', 'cookie', 'user-agent']) {
+    if (req.headers[k]) headers[k] = req.headers[k]
+  }
+  const ip = clientIp(req)
+  if (ip) headers['x-forwarded-for'] = ip
+  // 已登录的留言带上身份（未登录的 POST 上面已经拦掉了）
+  if (user) {
+    headers['x-cz-user'] = String(user.username || '')
+    headers['x-cz-name'] = encodeURIComponent(String(user.nickname || ''))
+  }
+  // 留言服务（8899）只接受主站反代：靠这个内部口令区分「主站转发」与「直连冒名」
+  const internalKey = String(process.env.COMMENTS_INTERNAL_KEY || '')
+  if (internalKey) headers['x-internal-key'] = internalKey
+  const upstream = http.request({
+    host: UPSTREAM_HOST,
+    port: UPSTREAM_PORT,
+    method: req.method,
+    path: u.pathname + (u.search || ''),
+    headers,
+    timeout: 5000
+  }, up => {
+    const out = { 'Content-Type': up.headers['content-type'] || 'application/json; charset=utf-8' }
+    if (up.headers['set-cookie']) out['Set-Cookie'] = up.headers['set-cookie']

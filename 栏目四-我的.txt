@@ -1,0 +1,173 @@
+// ==================== js/views/profile.js ====================
+
+/**
+ * 我的页 —— 昵称 / 统计 / 节点成绩清单 / 足迹时间线 / 毕业证书入口
+ * mock 模式：本地单用户，长按昵称卡片（600ms）重置进度（调试用）
+ * http 模式：未登录由路由守卫拦截跳登录页；已登录可退出（长按重置隐藏）
+ */
+;(function (root) {
+  const VIEWS = root.CZ_VIEWS || (root.CZ_VIEWS = {})
+  const F = root.CZ_FORMAT
+  const api = root.CZ_API
+  const progressUtil = root.CZ_PROGRESS
+  const UI = root.CZ_UI
+  const config = root.CZ_CONFIG
+
+  VIEWS.profile = {
+    mount(rootEl) {
+      if (config.USE_MOCK) {
+        loadMain(rootEl, null)
+      } else {
+        // http 模式：确认登录态，未登录跳登录页（第一屏）
+        api.me()
+          .then(user => loadMain(rootEl, user))
+          .catch(() => { location.hash = '#/login' })
+      }
+    }
+  }
+
+  /* ---------- 主内容（已登录 / mock） ---------- */
+
+  function loadMain(rootEl, user) {
+    rootEl.innerHTML = '<div class="page-center">' + UI.icon('user', 'page-center-icon') + '<div>加载中…</div></div>'
+
+    Promise.all([api.getConfig(), api.getNodes(), api.getProgress(), api.getCheckins()])
+      .then(([cfg, nodes, progress, checkins]) => {
+        render(rootEl, cfg, nodes, progress, checkins, user)
+      })
+      .catch(err => {
+        console.error('我的页加载失败', err)
+        rootEl.innerHTML =
+          '<div class="page-center">' + UI.icon('user', 'page-center-icon') + '<div>加载失败，请刷新重试</div>' +
+          '<div style="font-size:12px;margin-top:6px">' + F.escapeHtml(err.message || String(err)) + '</div></div>'
+      })
+  }
+
+  function render(rootEl, cfg, nodes, progress, checkins, user) {
+    const states = progressUtil.computeStates(nodes, progress, cfg)
+    // 未登录 = 游客：名字显示「游客」，旁边给一个登录按钮
+    const isGuest = !user
+    const nickname = user ? user.username : '游客'
+    const graduated = states.finalState === 'passed'
+    const grad = states.graduation || { avgScore: 0, passScore: 70, ready: false }
+    const certSub = graduated
+      ? '已毕业 · 节点答题平均 ' + (states.finalBest || grad.avgScore) + ' 分'
+      : states.finalState === 'open'
+        ? (grad.ready
+            ? '节点答题平均 ' + grad.avgScore + ' 分，已达毕业线，点此毕业'
+            : '节点答题平均 ' + grad.avgScore + ' 分 · 还差 ' + Math.max(0, grad.passScore - grad.avgScore) + ' 分')
+        : '打卡全部节点后解锁'
+
+    // 成绩清单
+    let scoreRows = ''
+    nodes.forEach(node => {
+      const st = states.byCode[node.code]
+      scoreRows +=
+        '<div class="score-row" data-code="' + node.code + '" role="button" tabindex="0">' +
+          '<div>' +
+            '<div class="score-name">' + F.escapeHtml(node.name) + '</div>' +
+            '<div class="score-sub">' + F.escapeHtml(node.date) + '</div>' +
+          '</div>' +
+          '<div class="score-right">' +
+            UI.badgeHTML(st.state) +
+            (st.quizPassed ? '<div class="score-best">' + st.quizBest + '<span class="score-best-unit"> 分</span></div>' : '') +
+          '</div>' +
+        '</div>'
+    })
+
+    // 学习统计（兼容旧数据无 stats 字段）
+    const stats = progress.stats || { correctCount: 0, totalCount: 0 }
+    const rate = stats.totalCount > 0 ? Math.round(stats.correctCount / stats.totalCount * 100) : 0
+    let attemptsTotal = 0
+    nodes.forEach(n => {
+      const q = progress.quizScores && progress.quizScores[n.code]
+      if (q) attemptsTotal += q.attempts || 0
+    })
+    attemptsTotal += (progress.finalExam && progress.finalExam.attempts) || 0
+
+    // 足迹时间线
+    let foot = ''
+    if (checkins.length) {
+      checkins.forEach(c => {
+        foot +=
+          '<div class="foot-item">' +
+            '<span class="foot-dot"></span>' +
+            '<span class="foot-name">' + F.escapeHtml(c.nodeName) + '</span>' +
+            '<span class="foot-date">' + F.escapeHtml(F.formatDateTime(c.time)) + '</span>' +
+          '</div>'
+
+
+// ==================== js/api.js ====================
+
+  function isGuest() {
+    // 游客 = 本地数据模式 + 没有登录令牌。
+    // 早先靠 localStorage 里的 cz_guest 标记，现在「没登录就是游客」，
+    // 打开网站即可体验全部功能，不需要再点一次「游客体验」。
+    return !!(config.USE_MOCK && !getToken())
+  }
+
+  /**
+   * 兼容旧链接：现在「没登录就是游客」，这个调用只是空操作。
+   * 保留它是因为登录页里可能还有老按钮/老书签引用。
+   */
+  function guestLogin() {
+    if (!config.USE_MOCK) return Promise.reject(new Error('当前已是后端模式，请直接登录'))
+    return Promise.resolve({ ok: true, guest: true, user: { nickname: '游客' } })
+  }
+
+  /**
+   * 是否已登录
+   *   mock 模式 → 是否已进入游客体验（本地存储）
+   *   http 模式 → 是否有会话令牌
+   */
+  function isLoggedIn() {
+    return config.USE_MOCK ? isGuest() : !!getToken()
+  }
+
+  /** 统一错误构造：视图层按 err.code 分支（TIMEOUT / BAD_RESPONSE / 后端业务码） */
+  function apiError(code, message) {
+    const err = new Error(message)
+    err.code = code
+    return err
+  }
+
+  /**
+   * 后端请求（USE_MOCK=false 时使用）
+
+
+// ==================== server/auth.js ====================
+
+async function hashPassword(password, saltHex) {
+  const hash = await scryptAsync(password, Buffer.from(saltHex, 'hex'), KEY_LEN)
+  return hash.toString('hex')
+}
+
+function newSalt() {
+  return crypto.randomBytes(16).toString('hex')
+}
+
+async function verifyPassword(password, saltHex, hashHex) {
+  const expected = Buffer.from(hashHex, 'hex')
+  if (expected.length !== KEY_LEN) return false
+  const actual = await scryptAsync(password, Buffer.from(saltHex, 'hex'), KEY_LEN)
+  return crypto.timingSafeEqual(actual, expected)
+}
+
+/* ---------- 令牌签名密钥（存 meta 表，重启不失效） ---------- */
+
+function getSecret(db) {
+  let row = db.prepare("SELECT value FROM meta WHERE key = 'token_secret'").get()
+  if (row) return row.value
+  const secret = crypto.randomBytes(32).toString('hex')
+  db.prepare("INSERT INTO meta (key, value) VALUES ('token_secret', ?)").run(secret)
+  return secret
+}
+
+function signToken(db) {
+  const rand = crypto.randomBytes(32).toString('hex')
+  const mac = crypto.createHmac('sha256', getSecret(db)).update(rand).digest('hex')
+  return rand + '.' + mac
+}
+
+function tokenHash(token) {
+  return crypto.createHash('sha256').update(token).digest('hex')

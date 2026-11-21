@@ -1,0 +1,257 @@
+// ==================== server/game.js ====================
+
+function submitQuiz(db, userId, mode, code, answers) {
+  const cfg = getConfigDoc()
+  const nodes = getPublishedNodes()
+  const p = loadProgress(db, userId)
+  const states = computeStates(nodes, p, cfg)
+
+  if (mode === 'node' && !['checkedIn', 'quizPassed'].includes(states.byCode[code] && states.byCode[code].state)) {
+    return { ok: false, error: 'NOT_CHECKED_IN', message: '尚未打卡' }
+  }
+  if (mode === 'final' && states.finalState === 'locked') {
+    return { ok: false, error: 'NOT_ALL_CHECKED_IN', message: '打卡全部节点后解锁' }
+  }
+
+  // 只认服务端下发集合：没有下发记录、条数不符、id 集合不等、有重复 —— 一律不计分不写进度
+  const attempt = readAttempt(userId, mode, code)
+  if (!attempt) return { ok: false, error: 'ATTEMPT_NOT_FOUND', message: '请先取题再交卷' }
+
+  const list = Array.isArray(answers) ? answers : []
+  const ids = list.map(a => (a && a.id !== undefined ? a.id : null))
+  if (!list.length) {
+    return { ok: false, error: 'INVALID_ANSWER_SET', message: '答案不能为空' }
+  }
+  if (new Set(ids).size !== ids.length || !sameSet(ids, attempt.ids)) {
+    return { ok: false, error: 'INVALID_ANSWER_SET', message: '答案与本次下发的题目不一致' }
+  }
+
+  // 只判下发集合内的题，且按下发顺序逐题判
+  const answered = new Map(list.map(a => [a.id, a]))
+  const results = attempt.ids.map(id => {
+    const q = mockQuestions.find(x => x._id === id)
+    const a = answered.get(id)
+    const correct = !!(q && a && sameSet(q.answer, a.answer))
+    return {
+      id, correct,
+      question: q ? q.question : '', options: q ? q.options : [],
+      correctAnswer: q ? q.answer : [], explanation: q ? q.explanation : ''
+    }
+  })
+  const correctCount = results.filter(r => r.correct).length
+  const total = attempt.ids.length
+  const score = Math.round(correctCount / total * 100)
+  const node = nodes.find(n => n.code === code)
+  const passScore = mode === 'final'
+    ? cfg.finalExam.passScore
+    : (node && node.quiz && node.quiz.passScore) || cfg.defaultPassScore
+  const passed = score >= passScore
+
+  // 学习统计累计（兼容旧数据无 stats 字段）
+  p.stats = p.stats || { correctCount: 0, totalCount: 0 }
+  p.stats.correctCount += correctCount
+  p.stats.totalCount += total
+
+  if (mode === 'final') {
+    p.finalExam.attempts = (p.finalExam.attempts || 0) + 1
+    p.finalExam.best = Math.max(p.finalExam.best || 0, score)
+    // 毕业只看 11 个节点的平均分（graduate 接口），综合练习答对不再直接发毕业
+  // p.finalExam.passed 保持只由 graduate() 写入
+    p.finalExam.lastTime = Date.now()
+  } else {
+    const prev = p.quizScores[code] || { attempts: 0, best: 0, passed: false, lastTime: 0 }
+    p.quizScores[code] = {
+      attempts: prev.attempts + 1,
+      best: Math.max(prev.best, score),
+      passed: prev.passed || passed,
+      lastTime: Date.now()
+    }
+  }
+  saveProgress(db, userId, p)
+
+  return {
+    ok: true, score, passed, correctCount, total,
+    results,
+    best: mode === 'final' ? p.finalExam.best : p.quizScores[code].best,
+    attempts: mode === 'final' ? p.finalExam.attempts : p.quizScores[code].attempts,
+    isFinalPassed: mode === 'final' && passed
+  }
+}
+
+
+// ==================== js/progress.js ====================
+
+  function computeStates(nodes, progress, config) {
+    const p = progress || { checkins: {}, quizScores: {}, finalExam: {} }
+    const sequential = !!(config && config.sequentialUnlock)
+    const byCode = {}
+    let checkedCount = 0
+    let passedCount = 0
+
+    nodes.forEach((node, i) => {
+      const checkedIn = !!p.checkins[node.code]
+      const quiz = p.quizScores[node.code]
+      const quizPassed = !!(quiz && quiz.passed)
+
+      let state
+      if (quizPassed) {
+        state = 'quizPassed'
+      } else if (checkedIn) {
+        state = 'checkedIn'
+      } else if (sequential && i > 0 && !p.checkins[nodes[i - 1].code]) {
+        state = 'locked'
+      } else {
+        state = 'open'
+      }
+
+      if (checkedIn) checkedCount++
+      if (quizPassed) passedCount++
+
+      byCode[node.code] = {
+        state,
+        checkedIn,
+        quizPassed,
+        quizBest: quiz ? quiz.best : 0,
+        checkedTime: p.checkins[node.code] || 0
+      }
+    })
+
+    const finalExam = p.finalExam || {}
+    // 毕业判定：11 个节点答题成绩的平均分达到毕业线（不再单独考一次）
+    const gradLine = (config && config.graduation ? config.graduation.passScore : undefined) || 70
+    let scoreSum = 0
+    let scoreCount = 0
+    nodes.forEach(n => {
+      const q = p.quizScores && p.quizScores[n.code]
+      if (q && typeof q.best === 'number') { scoreSum += q.best; scoreCount++ }
+    })
+    // 没答过的节点按 0 分计入分母，避免「只答一两个节点却拿高分」就能毕业
+    const avgScore = nodes.length ? Math.round(scoreSum / nodes.length) : 0
+    const allChecked = checkedCount >= nodes.length
+    const ready = allChecked && avgScore >= gradLine
+    const finalState = finalExam.passed
+      ? 'passed'
+      : allChecked ? 'open' : 'locked'
+
+    // 当前应到达的节点（第一个未打卡的，用于首页锚定）
+    let currentCode = nodes.length ? nodes[0].code : null
+    for (const n of nodes) {
+      if (!p.checkins[n.code]) { currentCode = n.code; break }
+    }
+
+    return {
+      byCode,
+      finalState,
+      checkedCount,
+      passedCount,
+      total: nodes.length,
+      currentCode,
+      finalBest: finalExam.best || 0,
+      // 毕业申请用的体检数据：平均正确率 / 毕业线 / 是否达标
+      graduation: {
+        avgScore,
+        passScore: gradLine,
+        ready,
+        answeredCount: scoreCount
+      }
+    }
+  }
+
+
+// ==================== js/views/home.js ====================
+
+/**
+ * 首页 —— 路线时间轴（小程序 index 页的网页等价物）
+ * 结构：进度 hero 卡 + 四阶段时间轴（状态色标/当前节点呼吸动画）+ 总结答题入口
+ */
+;(function (root) {
+  const VIEWS = root.CZ_VIEWS || (root.CZ_VIEWS = {})
+  const F = root.CZ_FORMAT
+  const api = root.CZ_API
+  const progressUtil = root.CZ_PROGRESS
+  const UI = root.CZ_UI
+
+  VIEWS.home = {
+    mount(rootEl) {
+      rootEl.innerHTML = '<div class="page-center">' + UI.icon('lantern', 'page-center-icon') + '<div>加载中…</div></div>'
+
+      Promise.all([api.getConfig(), api.getNodes(), api.getProgress()])
+        .then(([config, nodes, progress]) => {
+          const states = progressUtil.computeStates(nodes, progress, config)
+          render(rootEl, config, nodes, progress, states)
+        })
+        .catch(err => {
+          console.error('首页加载失败', err)
+          rootEl.innerHTML =
+            '<div class="page-center">' + UI.icon('lantern', 'page-center-icon') + '<div>加载失败，请刷新重试</div>' +
+            '<div style="font-size:12px;margin-top:6px">' + F.escapeHtml(err.message) + '</div></div>'
+        })
+    }
+  }
+
+  // 路线 Tab：行军路线（全部节点）/ 重要战役 / 历史事件
+  const TABS = [
+    { key: 'march', label: '行军路线' },
+    { key: 'battle', label: '重要战役' },
+    { key: 'event', label: '历史事件' }
+  ]
+
+  function filterNodes(nodes, key) {
+    return key === 'march' ? nodes : nodes.filter(n => n.category === key)
+  }
+
+  function tlHtml(nodes, states) {
+    let html = ''
+    let lastStage = null
+    nodes.forEach((node, i) => {
+      const st = states.byCode[node.code]
+      const isLast = i === nodes.length - 1
+      if (node.stage !== lastStage) {
+        lastStage = node.stage
+        html += '<div class="tl-stage">' + F.escapeHtml(node.stage) + '</div>'
+      }
+      html += '<div class="tl">' + UI.nodeRowHTML(node, st, {
+        current: st.state === 'open' && node.code === states.currentCode,
+        isLast
+      }) + '</div>'
+    })
+    return html
+  }
+
+  // 最近的「确实可滚动」的祖先容器；跳过 body/html（那等于滚整个窗口），
+  // 没有这样的容器或容器高度为 0 → 返回 null，调用方什么都不做
+  function scrollableAncestor(el) {
+    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const oy = getComputedStyle(p).overflowY
+      if ((oy === 'auto' || oy === 'scroll') && p.clientHeight > 0 && p.scrollHeight > p.clientHeight) return p
+    }
+    return null
+  }
+
+  function render(rootEl, config, nodes, progress, states) {
+    const graduated = states.finalState === 'passed'
+    // 毕业入口只在「打完卡 + 节点平均分达标 + 尚未毕业」时出现；其余情况整块隐藏
+    const grad = states.graduation || { avgScore: 0, passScore: 70, ready: false }
+    const canGraduate = !graduated && states.finalState === 'open' && grad.ready
+
+    const spirit = root.CZ_SPIRIT
+    const ann = spirit ? spirit.anniversary : null
+
+    let html =
+      '<div class="page">' +
+      '<div class="hero">' +
+        (ann ? '<div class="hero-badge"><span class="hero-badge-line"></span>' + F.escapeHtml(ann.badge) + '<span class="hero-badge-line"></span></div>' : '') +
+        '<div class="hero-star">' + UI.icon('star') + '</div>' +
+        '<div class="hero-title">重走长征路</div>' +
+        '<div class="hero-sub">' + (ann ? F.escapeHtml(ann.theme) : '十一个关键节点 · 传承长征精神') + '</div>' +
+        '<div class="hero-stats">' +
+          '<div class="hero-stat"><div class="hero-stat-num">' + states.checkedCount + '/' + states.total + '</div><div class="hero-stat-label">打卡节点</div></div>' +
+          '<div class="hero-stat"><div class="hero-stat-num">' + states.passedCount + '/' + states.total + '</div><div class="hero-stat-label">答题通关</div></div>' +
+          '<div class="hero-stat"><div class="hero-stat-num">' + (graduated ? UI.icon('star') : '—') + '</div><div class="hero-stat-label">毕业</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card journey-entry" id="journey-entry">' +
+        '<div class="journey-entry-ic">' + UI.icon('map') + '</div>' +
+        '<div style="flex:1">' +
+          '<div class="journey-entry-name">长征之路</div>' +
+          '<div class="journey-entry-sub">于都出发 · 会宁会师 · 七处节点速览</div>' +
