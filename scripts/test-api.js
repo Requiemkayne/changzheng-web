@@ -171,6 +171,8 @@ async function main() {
     r = await req('POST', '/api/register', { username: '2026000001', password: 'abc123', nickname: '小测' })
     ok('注册成功返 token + user', r.status === 200 && !!r.body.token && r.body.user.nickname === '小测')
     let token1 = r.body.token
+    // 登记为学生：留言署名要按「班级 + 姓名」注入，[14] 用这个账号校验
+    makeStudent('2026000001', '小测')
     r = await req('POST', '/api/register', { username: '2026000001', password: 'abc123' })
     ok('重复用户名 → 409', r.status === 409 && r.body.error === 'USERNAME_TAKEN')
     r = await req('POST', '/api/register', { username: 'a', password: 'abc123' })
@@ -783,6 +785,8 @@ async function main() {
           url: urq.url,
           cookie: urq.headers.cookie || '',
           xff: urq.headers['x-forwarded-for'] || '',
+          czUser: urq.headers['x-cz-user'] || '',
+          czName: urq.headers['x-cz-name'] || '',
           body: Buffer.concat(chunks).toString('utf8')
         })
         urs.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
@@ -816,6 +820,14 @@ async function main() {
       '实际 ' + r.status + ' hit=' + JSON.stringify(lastHit))
     ok('反代透传：带 X-Forwarded-For（上游按 IP 限速 20 条/10 分钟）',
       !!lastHit && lastHit.xff !== '', '实际 xff=' + (lastHit && lastHit.xff))
+
+    // 署名契约：主站按登录账号把「班级 姓名」注入 x-cz-name（URI 编码），
+    // 前端自填昵称一概不采信。2026000001 已登记为学生：24001 班 / 姓名「小测」。
+    let decodedName = ''
+    try { decodedName = decodeURIComponent((lastHit && lastHit.czName) || '') } catch (e) { decodedName = '<decode失败>' }
+    ok('反代注入署名：x-cz-name = 「班级 + 姓名」且 x-cz-user 为学号',
+      !!lastHit && decodedName === '24001 小测' && lastHit.czUser === '2026000001',
+      '实际 cz-name=' + JSON.stringify(decodedName) + ' cz-user=' + JSON.stringify(lastHit && lastHit.czUser))
 
     // 后台接口永不转发：/api/admin/me 落到主站自己的登录拦截（server/server.js:277），
     // admin.html 在主站也是 404，管理端只能走 8899 直连

@@ -761,6 +761,19 @@ tbody td:nth-child(2) {
 /* ---- 表单 ---- */
 .cmt-form { display: block; }
 
+/* 署名说明：署名由主站按登录账号注入，前端不再采集昵称，这里只解释显示成什么 */
+.cmt-sign {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  line-height: 1.6;
+  color: var(--gold-deep);
+  background: rgba(201, 162, 39, 0.08);
+  border: 1px solid rgba(201, 162, 39, 0.28);
+  border-radius: var(--r-sm);
+}
+
 .field { display: block; margin-bottom: 12px; }
 
 .field-label {

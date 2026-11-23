@@ -213,7 +213,7 @@ function isCommentsApi(pathname) {
 }
 
 // 流式透传：后端已自带 CORS，这里只搬运方法/路径/body 与必要的响应头（含 Set-Cookie）
-function proxyComments(req, res, u, user) {
+function proxyComments(req, res, u, user, db) {
   const headers = {}
   for (const k of ['content-type', 'content-length', 'accept', 'cookie', 'user-agent']) {
     if (req.headers[k]) headers[k] = req.headers[k]
@@ -223,7 +223,20 @@ function proxyComments(req, res, u, user) {
   // 已登录的留言带上身份（未登录的 POST 上面已经拦掉了）
   if (user) {
     headers['x-cz-user'] = String(user.username || '')
-    headers['x-cz-name'] = encodeURIComponent(String(user.nickname || ''))
+    // 署名由主站统一规定成「班级 + 姓名」：班级和学生真名都从 students 表查，
+    // 查不到（比如管理员 / demo）才回退 users.nickname，再回退用户名。
+    // 8899 只认这个头，前端自填的昵称一律不采信，避免冒名。
+    let cls = ''
+    let real = ''
+    try {
+      const stu = db.prepare('SELECT name, class_name FROM students WHERE student_no = ?').get(user.username)
+      if (stu) {
+        cls = String(stu.class_name || '').trim()
+        real = String(stu.name || '').trim()
+      }
+    } catch (e) { /* 查不到就用下面的回退值，不影响留言 */ }
+    const display = [cls, real || user.nickname || user.username].filter(Boolean).join(' ')
+    headers['x-cz-name'] = encodeURIComponent(display)
   }
   // 留言服务（8899）只接受主站反代：靠这个内部口令区分「主站转发」与「直连冒名」
   const internalKey = String(process.env.COMMENTS_INTERNAL_KEY || '')
@@ -944,9 +957,9 @@ function startServer(port) {
             if (!user) {
               return fail(res, 401, 'AUTH_REQUIRED', '请先登录后再发表留言')
             }
-            return proxyComments(req, res, u, user)
+            return proxyComments(req, res, u, user, db)
           }
-          return proxyComments(req, res, u)
+          return proxyComments(req, res, u, null, db)
         }
         const handled = await handleLeaderboard(db, req, res, u.pathname, u.query)
         if (!handled) await handleApi(db, req, res, u.pathname, u.query)

@@ -76,7 +76,21 @@ function internalOk(req) {
   return !!INTERNAL_KEY && String(req.headers['x-internal-key'] || '') === INTERNAL_KEY;
 }
 
-const MAX_NAME = 16;
+/**
+ * 从反代请求头取署名。
+ *
+ * 主站用「班级 + 姓名」拼好后 URI 编码放进 x-cz-name（中文与空格在 header 里
+ * 不经编码会被 Node 直接丢掉，所以要 decode）。取不到才回退请求体的 name ——
+ * 那是离线单文件 / 直连测试的旧路径，线上走主站时永远有这个头。
+ */
+function headerName(req) {
+  const raw = String(req.headers['x-cz-name'] || '');
+  if (!raw) return '';
+  try { return decodeURIComponent(raw); } catch (e) { return raw; }
+}
+
+// 班级 + 姓名会比单个昵称长，留到 24；cleanName 会再按字节截断兜底
+const MAX_NAME = 24;
 const MAX_TEXT = 200;
 const MAX_TOTAL = 5000;
 const RATE_WINDOW = 10 * 60e3;
@@ -601,7 +615,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    const name = cleanName(body.name);
+    const name = cleanName(headerName(req) || body.name);
     const text = cleanText(body.text);
 
     if (!name) return sendJson(res, 400, { ok: false, error: 'NAME_REQUIRED', message: '请填写昵称后再发表留言' });
