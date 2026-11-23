@@ -792,6 +792,19 @@ tbody td:nth-child(2) {
 /* ---- 表单 ---- */
 .cmt-form { display: block; }
 
+/* 署名说明：署名由主站按登录账号注入，前端不再采集昵称，这里只解释显示成什么 */
+.cmt-sign {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  line-height: 1.6;
+  color: var(--gold-deep);
+  background: rgba(201, 162, 39, 0.08);
+  border: 1px solid rgba(201, 162, 39, 0.28);
+  border-radius: var(--r-sm);
+}
+
 .field { display: block; margin-bottom: 12px; }
 
 .field-label {
@@ -1623,29 +1636,16 @@ html.gal-lock body { overflow: hidden; }
 }
 .to-top.is-on { opacity: 1; transform: none; pointer-events: auto; }
 
-/* ---- 宽屏：正文与目录并排（目录常驻右侧） ---- */
+/* ---- 宽屏：只给一点外框衬线，正文仍保持 480px 单列 ----
+ *
+ * 这里曾经把 .app 放宽到 960px 并让正文与目录并排，
+ * 结果在宽屏下内容和底部四栏导航（#tabbar 固定 max-width:480px）宽度对不上：
+ * 正文铺满 960，导航缩在中间 480，视觉上是两套栅格。
+ * 现在统一以 480px 为基准 —— 与主站 .page 一致，也与 tabbar 一致；
+ * 宽屏多余的空间用外边框和阴影收成一个"书页"，不再拉宽正文。
+ */
 @media (min-width: 900px) {
-  .app { max-width: 960px; }
-  .wrap.has-toc {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 238px;
-    gap: 30px;
-    align-items: start;
-  }
   .wrap.has-toc .article-body { min-width: 0; }
-  .wrap.has-toc .toc {
-    position: sticky;
-    top: 84px;
-    width: auto;
-    margin: 0;
-    padding: 14px 12px;
-    transform: none;
-    border-radius: var(--r-md);
-    border-right: 1px solid rgba(30, 74, 120, 0.22);
-    box-shadow: none;
-    max-height: calc(100vh - 120px);
-    overflow-y: auto;
-  }
 }
 
 /* 手机端目录按钮（固定贴右侧中部，不挡 tabBar） */
@@ -1670,6 +1670,21 @@ html.gal-lock body { overflow: hidden; }
   cursor: pointer;
 }
 .toc-fab:hover { background: #fff; }
+
+/* 留言区「未登录」提示里的去登录按钮（不自动跳转，用户点了才走） */
+#cmt-hint.is-need-login { color: #8f1220; }
+.cmt-login-link {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: #fbf6ea;
+  background: #6e0918;
+  border-radius: 4px;
+  text-decoration: none;
+}
+.cmt-login-link:hover { background: #4a0510; }
+.cmt-login-link:focus-visible { outline: 2px solid #c6a343; outline-offset: 2px; }
 
 </style>
   <style>
@@ -2037,11 +2052,7 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
             </div>
 
             <form class="cmt-form" id="cmt-form" novalidate>
-              <label class="field" for="cmt-name">
-                <span class="field-label">昵称</span>
-                <input class="cmt-input" id="cmt-name" name="name" type="text" maxlength="16"
-                       placeholder="可不填，默认显示「匿名」" autocomplete="nickname">
-              </label>
+              <p class="cmt-sign" id="cmt-sign">署名由登录账号决定：显示「班级 + 姓名」</p>
 
               <label class="field" for="cmt-text">
                 <span class="field-label">留言</span>
@@ -2362,6 +2373,8 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
      1) 服务端 SQLite —— 有 server/server.js 在运行时，留言存数据库、所有人共享
      2) 浏览器 localStorage —— 没有服务时（直接双击 index.html）降级为本地存储
    两种模式都支持发表、删除、字数提示；渲染一律用 textContent，天然防 XSS
+   署名不再由前端填写：服务端按登录账号查名单拼出「班级 姓名」注入，
+   本地降级（file://）没有登录态，用一个固定署名
    按篇隔离：篇目取自页面 <html data-page="...">，服务端用 ?page= 过滤，
    本地降级用「前缀:篇目」的存储键；series-1 沿用旧键，历史留言不丢
    ============================================================ */
@@ -2369,7 +2382,9 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   'use strict';
 
   var MAX = 200;
-  var LS_NAME = 'tl-comments-name';
+
+  // 本地降级没有登录态可查，只能给一个固定署名（不再让人手填昵称）
+  var LOCAL_NAME = '离线演示';
 
   // 归属篇目：由页面在 <html data-page="...">（或 <body data-page>）声明，
   // 读不到就回退 series-1（与服务端缺省一致），不在这里硬编码某一篇
@@ -2383,7 +2398,6 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   var LS_KEY = PAGE === 'series-1' ? 'tl-comments-v1' : 'tl-comments-v1:' + PAGE;
 
   var form = document.getElementById('cmt-form');
-  var nameEl = document.getElementById('cmt-name');
   var textEl = document.getElementById('cmt-text');
   var leftEl = document.getElementById('cmt-left');
   var countEl = document.querySelector('.cmt-count');
@@ -2400,9 +2414,10 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 
   /* ---------------- 存储后端 ---------------- */
 
-  var API = (location.protocol === 'file:')
-    ? 'http://127.0.0.1:8899/api/comments'
-    : '/api/comments';
+  /* 一律同源：留言接口已挂在主站进程内，独立 8899 服务下线了。
+   * 保留 8899 回退只会让 file:// 预览连到一个不存在的端口上等超时，
+   * 反而挡住下面的「探测失败自动退回本机存储」分支。 */
+  var API = '/api/comments';
 
   var mode = 'local';   // 'server' | 'local'
   var OWN_KEY = 'tl-comments-own';   // 本机留言的归属令牌 { id: token }
@@ -2500,21 +2515,37 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     return Promise.resolve(lsLoad());
   }
 
-  function createOne(name, text) {
+  /* 主站的登录令牌（专题站与主站同源，共用 localStorage） */
+  function authToken() {
+    try { return localStorage.getItem('cz_token') || ''; } catch (e) { return ''; }
+  }
+
+  function createOne(text) {
     if (mode === 'server') {
+      // 留言必须先登录：带上主站会话令牌，主站反代才能识别身份。
+      // 未登录时主站直接 401 AUTH_REQUIRED，下面把错误转成可点击的提示。
+      // 署名由主站按会话身份注入，这里只发内容与篇目（客户端说了不算）
+      var tok = authToken();
+      var headers = { 'Content-Type': 'application/json' };
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
       return apiFetch(API, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name, text: text, page: PAGE })
+        headers: headers,
+        body: JSON.stringify({ text: text, page: PAGE })
       }, 6000).then(function (r) {
         return r.json().then(function (d) {
+          if (r.status === 401 || (d && d.error === 'AUTH_REQUIRED')) {
+            var err = new Error('留言前需要先登录，点这里去登录');
+            err.code = 'AUTH_REQUIRED';
+            throw err;
+          }
           if (!r.ok || !d.ok) throw new Error((d && d.message) || '提交失败');
           return d;
         });
       });
     }
 
-    var item = { id: lsUid(), name: name || '匿名', text: text, ts: Date.now() };
+    var item = { id: lsUid(), name: LOCAL_NAME, text: text, ts: Date.now() };
     var list = lsLoad();
     list.unshift(item);
     if (!lsSave(list)) throw new Error('保存失败');
@@ -2582,6 +2613,25 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     if (!hintEl) return;
     hintEl.textContent = msg || '';
     hintEl.classList.toggle('is-ok', !!ok);
+    hintEl.classList.remove('is-need-login');
+  }
+
+  /**
+   * 未登录时的提示：文字 + 一个「去登录」按钮。
+   * 不自动跳转 —— 用户自己点按钮才走，页面保持原样。
+   */
+  function showNeedLogin() {
+    if (!hintEl) return;
+    hintEl.textContent = '留言前需要先登录';
+    hintEl.classList.remove('is-ok');
+    hintEl.classList.add('is-need-login');
+
+    var a = document.createElement('a');
+    a.className = 'cmt-login-link';
+    a.href = '/?login=1&from=' + encodeURIComponent(location.pathname + location.hash) + '#/login';
+    a.textContent = '去登录';
+    hintEl.appendChild(document.createTextNode(' '));
+    hintEl.appendChild(a);
   }
 
   function renderList(items) {
@@ -2698,7 +2748,6 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     e.preventDefault();
 
     var text = (textEl.value || '').trim();
-    var name = (nameEl && nameEl.value ? nameEl.value : '').trim();
 
     if (!text) {
       textEl.setAttribute('aria-invalid', 'true');
@@ -2715,11 +2764,8 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 
     if (submitEl) submitEl.disabled = true;
 
-    createOne(name.slice(0, 16), text)
+    createOne(text)
       .then(function (res) {
-        if (nameEl) {
-          try { localStorage.setItem(LS_NAME, name); } catch (err) { /* 忽略 */ }
-        }
         // 记住归属令牌，之后才能删掉自己这条
         if (res && res.ownerToken && res.item && res.item.id) {
           ownRemember(res.item.id, res.ownerToken);
@@ -2729,18 +2775,24 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
         updateCount();
 
         if (res && res.pending) {
-          // 审核制：不立即出现在列表里
+          // 审核制：不立即出现在列表里。浮层不收起 —— 提示就写在浮层内（#cmt-hint），
+          // 收起会把提示一起藏掉，用户看到的就是「退回上一屏」。留着让用户自己点 × 或 Esc 关。
           showHint('留言已提交，等待管理员审核', true);
-          closeCompose();
           return null;
         }
         showHint('留言已发布', true);
-        closeCompose();
         return refresh();
       })
       .then(function () { textEl.focus(); })
       .catch(function (err) {
-        showHint(err.message || '发布失败，请稍后再试');
+        if (err && err.code === 'AUTH_REQUIRED') {
+          // 未登录：只提示 + 给一个「去登录」，绝不自动跳走。
+          // 页面上写好的留言内容原样保留，用户点「去登录」才离开。
+          showNeedLogin();
+          if (textEl) textEl.removeAttribute('aria-invalid');
+        } else {
+          showHint(err.message || '发布失败，请稍后再试');
+        }
       })
       .then(function () {
         if (submitEl) submitEl.disabled = false;
@@ -2748,13 +2800,6 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   });
 
   /* ---------------- 初始化 ---------------- */
-
-  if (nameEl) {
-    try {
-      var saved = localStorage.getItem(LS_NAME);
-      if (saved) nameEl.value = saved;
-    } catch (e) { /* 忽略 */ }
-  }
 
   updateCount();
 
