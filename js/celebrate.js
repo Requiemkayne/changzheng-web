@@ -13,53 +13,128 @@
 ;(function (root) {
   'use strict'
 
+  /**
+   * Q 版「大肥鱼女仆」：蓝发女仆少女 + 鲸鱼尾巴 + 捧着的礼花光球。
+   * 全手绘 SVG 路径 —— 不引图片、不用 emoji（守全站禁 emoji 的约定）。
+   * 配色取自参考稿：深蓝长发 / 白色荷叶边 / 深蓝裙 / 暖白光球。
+   */
   const FISH_SVG =
-    '<svg viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg">' +
+    '<svg viewBox="0 0 150 168" xmlns="http://www.w3.org/2000/svg">' +
     '<defs>' +
-      '<linearGradient id="czFishBody" x1="0" y1="0" x2="0.3" y2="1">' +
-        '<stop offset="0%" stop-color="#8FD3F4"/>' +
-        '<stop offset="55%" stop-color="#4A9FD8"/>' +
-        '<stop offset="100%" stop-color="#255C8C"/>' +
+      '<linearGradient id="czHair" x1="0.2" y1="0" x2="0.8" y2="1">' +
+        '<stop offset="0%" stop-color="#6E8FD8"/>' +
+        '<stop offset="50%" stop-color="#3D5FA8"/>' +
+        '<stop offset="100%" stop-color="#1B2E63"/>' +
       '</linearGradient>' +
-      '<linearGradient id="czFishBelly" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0%" stop-color="#EAF7FF"/>' +
-        '<stop offset="100%" stop-color="#BCE3F7"/>' +
+      '<linearGradient id="czDress" x1="0" y1="0" x2="0.4" y2="1">' +
+        '<stop offset="0%" stop-color="#2B2F5E"/>' +
+        '<stop offset="100%" stop-color="#141634"/>' +
       '</linearGradient>' +
-      '<radialGradient id="czFishBlush" cx="0.5" cy="0.5" r="0.5">' +
-        '<stop offset="0%" stop-color="#FF9EB5" stop-opacity="0.85"/>' +
-        '<stop offset="100%" stop-color="#FF9EB5" stop-opacity="0"/>' +
+      '<linearGradient id="czSkirt" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#232752"/>' +
+        '<stop offset="100%" stop-color="#0E1029"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="czOrb" cx="0.5" cy="0.5" r="0.5">' +
+        '<stop offset="0%" stop-color="#FFFFFF"/>' +
+        '<stop offset="45%" stop-color="#FFF3C4"/>' +
+        '<stop offset="100%" stop-color="#FFD36B" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="czBlush" cx="0.5" cy="0.5" r="0.5">' +
+        '<stop offset="0%" stop-color="#FF9FB4" stop-opacity="0.9"/>' +
+        '<stop offset="100%" stop-color="#FF9FB4" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="czTail" cx="0.3" cy="0.3" r="0.8">' +
+        '<stop offset="0%" stop-color="#6E9BE0"/>' +
+        '<stop offset="100%" stop-color="#2A4A8C"/>' +
       '</radialGradient>' +
     '</defs>' +
-    // 尾巴
-    '<path d="M96 96 q26 6 30 24 q-18 -4 -30 -12 z" fill="#2E6E9E"/>' +
-    '<path d="M96 108 q22 10 24 24 q-16 -6 -26 -14 z" fill="#3F86BC"/>' +
-    // 身体
-    '<ellipse cx="72" cy="88" rx="52" ry="44" fill="url(#czFishBody)"/>' +
-    // 肚子
-    '<ellipse cx="70" cy="102" rx="38" ry="26" fill="url(#czFishBelly)"/>' +
-    // 两只小鳍
-    '<ellipse cx="26" cy="96" rx="12" ry="7" fill="#3F86BC" transform="rotate(-18 26 96)"/>' +
-    '<ellipse cx="112" cy="86" rx="11" ry="6.5" fill="#3F86BC" transform="rotate(16 112 86)"/>' +
-    // 女仆头饰：一排白色荷叶边 + 中间发带
-    '<g fill="#FFFFFF" stroke="#D8E4EE" stroke-width="1">' +
-      '<circle cx="50" cy="50" r="8"/>' +
-      '<circle cx="64" cy="44" r="9"/>' +
-      '<circle cx="80" cy="44" r="9"/>' +
-      '<circle cx="94" cy="50" r="8"/>' +
-      '<path d="M42 54 q30 -18 60 0 q-30 10 -60 0 z"/>' +
+
+    // ---- 鲸鱼尾巴（左下，暗示「大肥鱼」）----
+    '<path d="M40 146 q-16 4 -22 18 q16 0 25 -10 z" fill="url(#czTail)"/>' +
+    '<path d="M46 150 q-12 8 -15 20 q13 -4 20 -13 z" fill="#4E79C4" opacity="0.9"/>' +
+
+    // ---- 后层长发：一大团 + 两侧垂到裙摆 ----
+    '<ellipse cx="75" cy="74" rx="47" ry="54" fill="url(#czHair)"/>' +
+    '<path d="M28 78 q-10 34 2 66 q-14 -10 -16 -34 q-4 -24 14 -32 z" fill="url(#czHair)"/>' +
+    '<path d="M122 78 q10 34 -2 66 q14 -10 16 -34 q4 -24 -14 -32 z" fill="url(#czHair)"/>' +
+    '<path d="M30 96 q-4 28 4 50 q-10 -12 -11 -30 z" fill="#2A4884" opacity="0.55"/>' +
+    '<path d="M120 96 q4 28 -4 50 q10 -12 11 -30 z" fill="#2A4884" opacity="0.55"/>' +
+
+    // ---- 连衣裙 ----
+    '<path d="M52 96 h46 q6 24 10 48 h-66 q4 -24 10 -48 z" fill="url(#czDress)"/>' +
+    '<path d="M52 96 h46 l3 10 h-52 z" fill="#3A3F72"/>' +
+    // 领口小蝴蝶结
+    '<path d="M72 100 l3 -4 l3 4 l-3 4 z" fill="#C9A227"/>' +
+
+    // ---- 白色荷叶边围裙（两层）----
+    '<path d="M58 110 h34 q3 16 5 30 h-44 q2 -14 5 -30 z" fill="#FFFFFF"/>' +
+    '<path d="M56 138 q19 8 38 0 q-2 6 -4 8 q-15 5 -30 0 q-2 -2 -4 -8 z" fill="#F3F7FB"/>' +
+    '<path d="M58 110 h34" stroke="#D9E4EF" stroke-width="1.4" fill="none"/>' +
+    // 围裙上的小褶
+    '<path d="M66 116 v22 M75 116 v24 M84 116 v22" stroke="#E3EBF3" stroke-width="1.2" fill="none"/>' +
+
+    // ---- 双手（捧着光球）----
+    '<circle cx="58" cy="118" r="6.2" fill="#FAE6D8"/>' +
+    '<circle cx="92" cy="118" r="6.2" fill="#FAE6D8"/>' +
+
+    // ---- 礼花光球（双手之间）----
+    '<circle cx="75" cy="114" r="19" fill="url(#czOrb)"/>' +
+    '<circle cx="75" cy="114" r="8.5" fill="#FFFFFF" opacity="0.95"/>' +
+    '<g stroke="#FFE9A8" stroke-width="1.6" stroke-linecap="round" opacity="0.95">' +
+      '<path d="M75 96 v-7"/>' +
+      '<path d="M75 132 v7"/>' +
+      '<path d="M60 114 h-7"/>' +
+      '<path d="M90 114 h7"/>' +
+      '<path d="M64 103 l-5 -5"/>' +
+      '<path d="M86 103 l5 -5"/>' +
+      '<path d="M64 125 l-5 5"/>' +
+      '<path d="M86 125 l5 5"/>' +
     '</g>' +
-    '<path d="M46 52 q26 -12 52 0" fill="none" stroke="#B7D2E4" stroke-width="2" stroke-linecap="round"/>' +
-    // 眼睛（闭眼笑）
-    '<path d="M56 78 q6 -8 12 0" fill="none" stroke="#16324A" stroke-width="3.2" stroke-linecap="round"/>' +
-    '<path d="M84 78 q6 -8 12 0" fill="none" stroke="#16324A" stroke-width="3.2" stroke-linecap="round"/>' +
-    // 腮红
-    '<ellipse cx="48" cy="88" rx="9" ry="6" fill="url(#czFishBlush)"/>' +
-    '<ellipse cx="98" cy="88" rx="9" ry="6" fill="url(#czFishBlush)"/>' +
-    // 笑嘴
-    '<path d="M68 90 q8 7 16 0" fill="none" stroke="#16324A" stroke-width="2.6" stroke-linecap="round"/>' +
-    // 围裙
-    '<path d="M52 104 q20 10 40 0 l-4 22 q-16 6 -32 0 z" fill="#FFFFFF" stroke="#D8E4EE" stroke-width="1.4"/>' +
-    '<path d="M52 104 q20 8 40 0" fill="none" stroke="#B7D2E4" stroke-width="1.6"/>' +
+
+    // ---- 头发前帘（盖住额头）----
+    '<path d="M46 62 q4 -34 29 -34 q25 0 29 34 q-9 -16 -29 -16 q-20 0 -29 16 z" fill="url(#czHair)"/>' +
+    '<path d="M52 56 q10 -16 23 -16 q13 0 23 16 q-12 -8 -23 -8 q-11 0 -23 8 z" fill="#5C7FCC" opacity="0.55"/>' +
+    // 两侧鬓发
+    '<path d="M46 58 q-6 22 -2 40 q-8 -14 -6 -32 q1 -12 8 -8 z" fill="url(#czHair)"/>' +
+    '<path d="M104 58 q6 22 2 40 q8 -14 6 -32 q-1 -12 -8 -8 z" fill="url(#czHair)"/>' +
+
+    // ---- 脸 ----
+    '<circle cx="75" cy="70" r="26" fill="#FBEADE"/>' +
+
+    // ---- 大眼睛 ----
+    '<ellipse cx="64" cy="72" rx="7.4" ry="9.2" fill="#2E5FB0"/>' +
+    '<ellipse cx="86" cy="72" rx="7.4" ry="9.2" fill="#2E5FB0"/>' +
+    '<ellipse cx="64" cy="74" rx="5" ry="6.2" fill="#1B3E7E"/>' +
+    '<ellipse cx="86" cy="74" rx="5" ry="6.2" fill="#1B3E7E"/>' +
+    '<circle cx="61.5" cy="68" r="2.6" fill="#FFFFFF"/>' +
+    '<circle cx="83.5" cy="68" r="2.6" fill="#FFFFFF"/>' +
+    '<circle cx="66.5" cy="77" r="1.3" fill="#FFFFFF" opacity="0.8"/>' +
+    '<circle cx="88.5" cy="77" r="1.3" fill="#FFFFFF" opacity="0.8"/>' +
+    // 睫毛
+    '<path d="M56 66 q4 -4 8 -3" stroke="#1B2E63" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+    '<path d="M94 66 q-4 -4 -8 -3" stroke="#1B2E63" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+
+    // ---- 腮红 + 嘴 ----
+    '<ellipse cx="54" cy="81" rx="6.5" ry="4.2" fill="url(#czBlush)"/>' +
+    '<ellipse cx="96" cy="81" rx="6.5" ry="4.2" fill="url(#czBlush)"/>' +
+    '<path d="M71 82 q4 4 8 0" stroke="#B4626A" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+
+    // ---- 女仆头饰：白色荷叶边 + 蓝色蝴蝶结 ----
+    '<g fill="#FFFFFF" stroke="#DCE7F2" stroke-width="1">' +
+      '<circle cx="50" cy="40" r="7"/>' +
+      '<circle cx="62" cy="33" r="8"/>' +
+      '<circle cx="75" cy="30" r="8.5"/>' +
+      '<circle cx="88" cy="33" r="8"/>' +
+      '<circle cx="100" cy="40" r="7"/>' +
+      '<path d="M42 46 q33 -22 66 0 q-33 12 -66 0 z"/>' +
+    '</g>' +
+    '<path d="M46 43 q29 -16 58 0" fill="none" stroke="#C3D5E6" stroke-width="2" stroke-linecap="round"/>' +
+    // 蝴蝶结（右耳侧）
+    '<path d="M104 40 q8 -7 9 2 q-1 9 -9 2 z" fill="#3D5FA8"/>' +
+    '<path d="M104 40 q-8 -7 -9 2 q1 9 9 2 z" fill="#3D5FA8"/>' +
+    '<circle cx="104" cy="42" r="2.4" fill="#8FB4EA"/>' +
+    // 头顶呆毛
+    '<path d="M75 20 q-3 -10 4 -14 q-1 8 3 12" fill="none" stroke="#3D5FA8" stroke-width="2.6" stroke-linecap="round"/>' +
     '</svg>'
 
   let active = false

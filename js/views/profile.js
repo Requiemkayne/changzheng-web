@@ -321,9 +321,9 @@
     return classes.sort().map(cls => ({ classNo: cls, names: byClass[cls] }))
   }
 
-  // 一组鸣谢：编号 + 组名 + 渐隐金线做小标题，卡片里一个班一行（班级左、姓名右）。
-  // 结构与间距照「鸣谢 · Credits」参考稿原样，只把背景/配色与字体换成本站令牌。
-  function thanksGroup(num, role, groups, index) {
+  // 一组鸣谢：组名 + 渐隐金线做小标题，卡片里一个班一行（班级左、姓名右）。
+  // 不编号 —— 两个分工部门直接并列，用户要求去掉 01 / 02。
+  function thanksGroup(role, groups, index) {
     if (!groups.length) return ''
     const rows = groups.map(g =>
       '<div class="thanks-row">' +
@@ -333,7 +333,6 @@
     ).join('')
     return '<section class="thanks-group" style="--i:' + index + '">' +
       '<div class="thanks-group-head">' +
-        '<span class="thanks-num">' + num + '</span>' +
         '<h3 class="thanks-group-name">' + role + '</h3>' +
         '<span class="thanks-group-rule" aria-hidden="true"></span>' +
       '</div>' +
@@ -343,8 +342,8 @@
 
   function thanksHTML(nodes) {
     const credits = root.CZ_MOCK_CREDITS || {}
-    return thanksGroup('01', '网页开发', credits.devTeam || [], 0) +
-      thanksGroup('02', '素材绘制', mergeCredits(drawingAuthors(nodes), credits.drawTeamExtra, credits.drawTeamHide), 1)
+    return thanksGroup('网页开发', credits.devTeam || [], 0) +
+      thanksGroup('素材绘制', mergeCredits(drawingAuthors(nodes), credits.drawTeamExtra, credits.drawTeamHide), 1)
   }
 
   // role=button + tabindex 元素的键盘激活：Enter / Space；e.target 必须是自己，避免子按钮连带触发

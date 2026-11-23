@@ -2837,6 +2837,30 @@ a { color: var(--red-mid); text-decoration: none; }
 .profile-fold[open] .fold-cue { transform: rotate(-135deg); }
 .profile-fold > .card { margin-top: 2px; }
 
+/* 特别鸣谢入口：与上面几个折叠标题同一套排版（否则 section-title 的 flex:1
+   不生效，右端的下拉箭头会被渐隐金线盖住、看不见） */
+.thanks-entry {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 2px 0;
+}
+.thanks-entry .section-title {
+  flex: 1;
+  margin: 22px 0 12px;
+}
+.thanks-entry:focus-visible {
+  outline: 2px solid var(--red-dark);
+  outline-offset: 4px;
+  border-radius: var(--r-sm);
+}
+.thanks-entry:hover .thanks-entry-cue {
+  transform: rotate(45deg) translate(2px, 2px);
+}
+
 /* ---------- 特别鸣谢（弹窗内） ---------- */
 /* 弹窗里的富内容：比普通正文更宽、留白更舒展 */
 .dlg-content-rich { text-align: left; }
@@ -2948,11 +2972,11 @@ a { color: var(--red-mid); text-decoration: none; }
   position: absolute;
   left: 50%;
   bottom: -180px;
-  width: 170px;
-  height: 170px;
-  margin-left: -85px;
+  width: 172px;
+  height: 192px;
+  margin-left: -86px;
   transform-origin: 50% 100%;
-  filter: drop-shadow(0 10px 22px rgba(37, 92, 140, 0.35));
+  filter: drop-shadow(0 12px 26px rgba(37, 92, 140, 0.4));
   animation: fish-pop 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) both,
              fish-wiggle 0.9s ease-in-out 1.05s infinite;
 }
