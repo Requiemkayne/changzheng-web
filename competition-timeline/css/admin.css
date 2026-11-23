@@ -276,6 +276,22 @@
   letter-spacing: 1px;
   color: var(--red-dark);
 }
+
+/* 后台专属：留言者姓名与自填昵称（公开列表只露「班级 学号」） */
+.mod-identity {
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #8A7B63;
+  background: rgba(201, 162, 39, 0.1);
+  border: 1px solid rgba(201, 162, 39, 0.26);
+  border-radius: 3px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mod-identity[hidden] { display: none; }
 .mod-time {
   font-size: 11px;
   color: var(--muted);

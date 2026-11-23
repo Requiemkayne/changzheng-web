@@ -77,20 +77,26 @@ function internalOk(req) {
 }
 
 /**
- * 从反代请求头取署名。
+ * 从反代请求头取一个身份字段（URI 解码）。
  *
- * 主站用「班级 + 姓名」拼好后 URI 编码放进 x-cz-name（中文与空格在 header 里
- * 不经编码会被 Node 直接丢掉，所以要 decode）。取不到才回退请求体的 name ——
- * 那是离线单文件 / 直连测试的旧路径，线上走主站时永远有这个头。
+ * 主站会把留言者身份拆成四个头传下来：x-cz-no（学号）/ x-cz-class（班级）/
+ * x-cz-real（姓名）/ x-cz-nick（昵称）。中文与空格在 header 里不经编码会被
+ * Node 丢掉，所以主站编码、这里还原。
  */
-function headerName(req) {
-  const raw = String(req.headers['x-cz-name'] || '');
+function headerField(req, name) {
+  const raw = String(req.headers[name] || '');
   if (!raw) return '';
   try { return decodeURIComponent(raw); } catch (e) { return raw; }
 }
 
-// 班级 + 姓名会比单个昵称长，留到 24；cleanName 会再按字节截断兜底
+/** 旧头名兼容：早期只注入过一个拼好的 x-cz-name */
+function headerName(req) {
+  return headerField(req, 'x-cz-name');
+}
+
+// 班级 + 学号 会比单个昵称长，留到 24；cleanText 会再按长度兜底
 const MAX_NAME = 24;
+const MAX_NICK = 16;
 const MAX_TEXT = 200;
 const MAX_TOTAL = 5000;
 const RATE_WINDOW = 10 * 60e3;
@@ -122,7 +128,7 @@ db.exec(`
   );
 `);
 
-// 旧库补列（status / audited_at / audited_by）
+// 旧库补列（status / audited_at / audited_by … 以及留言者身份三件套）
 (function migrate() {
   const cols = db.prepare('PRAGMA table_info(comments)').all().map((c) => c.name);
   if (!cols.includes('status')) {
@@ -140,6 +146,12 @@ db.exec(`
   if (!cols.includes('page')) {
     db.exec("ALTER TABLE comments ADD COLUMN page TEXT NOT NULL DEFAULT 'series-1'");
   }
+  // 留言者身份：公开列表只显示「班级 学号」，后台才把姓名与昵称一起露出来。
+  // 老数据的 name 是人手填的昵称，identity 三列为空，后台显示会回退 name。
+  if (!cols.includes('nickname')) db.exec("ALTER TABLE comments ADD COLUMN nickname TEXT NOT NULL DEFAULT ''");
+  if (!cols.includes('student_no')) db.exec("ALTER TABLE comments ADD COLUMN student_no TEXT NOT NULL DEFAULT ''");
+  if (!cols.includes('class_name')) db.exec("ALTER TABLE comments ADD COLUMN class_name TEXT NOT NULL DEFAULT ''");
+  if (!cols.includes('real_name')) db.exec("ALTER TABLE comments ADD COLUMN real_name TEXT NOT NULL DEFAULT ''");
   db.exec('CREATE INDEX IF NOT EXISTS idx_comments_status ON comments(status, created_at DESC)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_comments_page ON comments(page, status, created_at DESC)');
 })();
@@ -151,8 +163,10 @@ const qPublicList = db.prepare(
   'ORDER BY pinned DESC, pinned_at DESC, created_at DESC LIMIT 200'
 );
 // 后台列表：status / page 各可取 'all'，一条预编译语句覆盖四种组合（不做 SQL 拼接）
+// 后台要多带留言者身份（学号 / 班级 / 姓名 / 昵称），公开列表不返回这几列
 const qAdminList = db.prepare(
-  'SELECT id, name, text, ip, created_at, status, audited_at, audited_by, pinned, pinned_at, page FROM comments ' +
+  'SELECT id, name, text, ip, created_at, status, audited_at, audited_by, pinned, pinned_at, page,' +
+  ' nickname, student_no, class_name, real_name FROM comments ' +
   "WHERE (? = 'all' OR status = ?) AND (? = 'all' OR page = ?) " +
   'ORDER BY pinned DESC, created_at DESC LIMIT 1000'
 );
@@ -164,7 +178,8 @@ const qCountStatusOfPage = db.prepare(
 );
 const qOne = db.prepare('SELECT id, status, owner_hash FROM comments WHERE id = ?');
 const qInsert = db.prepare(
-  'INSERT INTO comments (id, name, text, ip, created_at, status, owner_hash, page) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  'INSERT INTO comments (id, name, text, ip, created_at, status, owner_hash, page,' +
+  ' nickname, student_no, class_name, real_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
 );
 const qAudit = db.prepare('UPDATE comments SET status = ?, audited_at = ?, audited_by = ? WHERE id = ?');
 const qPin = db.prepare('UPDATE comments SET pinned = ?, pinned_at = ? WHERE id = ?');
@@ -615,10 +630,22 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    const name = cleanName(headerName(req) || body.name);
+    // 留言者身份：主站反代按登录账号注入，前端说了不算（防冒名）。
+    // 公开列表只露「班级 学号」，姓名与用户自填昵称只进后台。
+    const studentNo = cleanName(headerField(req, 'x-cz-no'));
+    const className = cleanName(headerField(req, 'x-cz-class'));
+    const realName = cleanName(headerField(req, 'x-cz-real'));
+    // 昵称是用户自己在留言框里填的，可以空；只做长度与不可见字符清洗
+    const nickname = cleanName(body.nickname).slice(0, MAX_NICK);
+
+    // 公开显示名 = 班级 + 学号；拿不到身份头（离线单文件 / 直连）才回退旧路径
+    const display = [className, studentNo].filter(Boolean).join(' ');
+    const name = cleanName(display || headerName(req) || body.name);
     const text = cleanText(body.text);
 
-    if (!name) return sendJson(res, 400, { ok: false, error: 'NAME_REQUIRED', message: '请填写昵称后再发表留言' });
+    if (!name) {
+      return sendJson(res, 400, { ok: false, error: 'NAME_REQUIRED', message: '无法识别留言者身份，请重新登录后再试' });
+    }
     if (!text) return sendJson(res, 400, { ok: false, error: 'EMPTY', message: '留言内容不能为空' });
     if (text.length > MAX_TEXT) {
       return sendJson(res, 400, { ok: false, error: 'TOO_LONG', message: '留言最多 ' + MAX_TEXT + ' 字' });
@@ -637,10 +664,11 @@ const server = http.createServer(async (req, res) => {
     const ownerToken = crypto.randomBytes(20).toString('hex');
     const ownerHash = sha256(ownerToken);
     try {
-      qInsert.run(id, name, text, ip, ts, 'pending', ownerHash, page);
+      qInsert.run(id, name, text, ip, ts, 'pending', ownerHash, page,
+        nickname, studentNo, className, realName);
       return sendJson(res, 201, {
         ok: true, pending: true,
-        item: { id, name, text, ts, status: 'pending' },
+        item: { id, name, text, ts, status: 'pending', nickname },
         ownerToken: ownerToken,
         message: '留言已提交，待管理员审核后显示',
       });
@@ -856,6 +884,9 @@ const server = http.createServer(async (req, res) => {
       id: r.id, name: r.name, text: r.text, ip: r.ip, ts: r.created_at,
       status: r.status, auditedAt: r.audited_at, auditedBy: r.audited_by,
       pinned: !!r.pinned, pinnedAt: r.pinned_at, page: r.page,
+      // 后台专属：留言者身份三件套 + 用户自填昵称（公开列表不返回这些）
+      nickname: r.nickname || '', studentNo: r.student_no || '',
+      className: r.class_name || '', realName: r.real_name || '',
     }));
     return sendJson(res, 200, {
       ok: true, items, page: pageFilter,

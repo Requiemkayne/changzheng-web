@@ -787,6 +787,9 @@ async function main() {
           xff: urq.headers['x-forwarded-for'] || '',
           czUser: urq.headers['x-cz-user'] || '',
           czName: urq.headers['x-cz-name'] || '',
+          czNo: urq.headers['x-cz-no'] || '',
+          czClass: urq.headers['x-cz-class'] || '',
+          czReal: urq.headers['x-cz-real'] || '',
           body: Buffer.concat(chunks).toString('utf8')
         })
         urs.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' })
@@ -821,13 +824,18 @@ async function main() {
     ok('反代透传：带 X-Forwarded-For（上游按 IP 限速 20 条/10 分钟）',
       !!lastHit && lastHit.xff !== '', '实际 xff=' + (lastHit && lastHit.xff))
 
-    // 署名契约：主站按登录账号把「班级 姓名」注入 x-cz-name（URI 编码），
-    // 前端自填昵称一概不采信。2026000001 已登记为学生：24001 班 / 姓名「小测」。
-    let decodedName = ''
-    try { decodedName = decodeURIComponent((lastHit && lastHit.czName) || '') } catch (e) { decodedName = '<decode失败>' }
-    ok('反代注入署名：x-cz-name = 「班级 + 姓名」且 x-cz-user 为学号',
-      !!lastHit && decodedName === '24001 小测' && lastHit.czUser === '2026000001',
-      '实际 cz-name=' + JSON.stringify(decodedName) + ' cz-user=' + JSON.stringify(lastHit && lastHit.czUser))
+    // 署名契约：主站把留言者身份拆成四个头注入，公开列表只显示「班级 学号」，
+    // 姓名与昵称只进后台。2026000001 已登记为学生：24001 班 / 姓名「小测」。
+    const dec = s => { try { return decodeURIComponent(s || '') } catch (e) { return '<decode失败>' } }
+    ok('反代注入身份：x-cz-name = 「班级 学号」',
+      !!lastHit && dec(lastHit.czName) === '24001 2026000001',
+      '实际 cz-name=' + JSON.stringify(dec(lastHit && lastHit.czName)))
+    ok('反代注入身份：x-cz-no / x-cz-class / x-cz-real 三件套齐全',
+      !!lastHit && dec(lastHit.czNo) === '2026000001' &&
+      dec(lastHit.czClass) === '24001' && dec(lastHit.czReal) === '小测',
+      '实际 no=' + JSON.stringify(dec(lastHit && lastHit.czNo)) +
+      ' class=' + JSON.stringify(dec(lastHit && lastHit.czClass)) +
+      ' real=' + JSON.stringify(dec(lastHit && lastHit.czReal)))
 
     // 后台接口永不转发：/api/admin/me 落到主站自己的登录拦截（server/server.js:277），
     // admin.html 在主站也是 404，管理端只能走 8899 直连

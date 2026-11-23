@@ -1,21 +1,23 @@
-"""把三个正文页留言表单里的「昵称」输入框换成只读署名说明。
+"""把三个正文页留言表单的「署名说明」换成「昵称输入框 + 署名说明」。
 
-背景：署名改由主站按登录账号注入「班级 + 姓名」，前端不再采集昵称。
-留着输入框会误导用户（填了也不生效，还会以为是自己填错了）。
+规则：用户可以起自己的昵称，但列表上公开显示的是「班级 + 学号」；
+姓名只给管理后台看，所以这里要写清楚，免得学生以为自己填的昵称会露出去。
 """
 import io
 import os
 
 BASE = r'C:\Users\韩贝台木公\Desktop\changzheng\competition-timeline'
 
-OLD = '''              <label class="field" for="cmt-name">
-                <span class="field-label">昵称</span>
-                <input class="cmt-input" id="cmt-name" name="name" type="text" maxlength="16"
-                       placeholder="可不填，默认显示「匿名」" autocomplete="nickname">
-              </label>
+OLD = '''              <p class="cmt-sign" id="cmt-sign">署名由登录账号决定：显示「班级 + 姓名」</p>
 '''
 
-NEW = '''              <p class="cmt-sign" id="cmt-sign">署名由登录账号决定：显示「班级 + 姓名」</p>
+NEW = '''              <label class="field" for="cmt-nick">
+                <span class="field-label">昵称（选填）</span>
+                <input class="cmt-input" id="cmt-nick" name="nickname" type="text" maxlength="16"
+                       placeholder="给自己起个昵称，留空也行" autocomplete="nickname">
+              </label>
+
+              <p class="cmt-sign" id="cmt-sign">列表上显示「班级 + 学号」，昵称与姓名只有管理员可见</p>
 '''
 
 for name in ('series-1.html', 'series-2.html', 'series-3.html'):

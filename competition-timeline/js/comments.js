@@ -30,6 +30,7 @@
 
   var form = document.getElementById('cmt-form');
   var textEl = document.getElementById('cmt-text');
+  var nickEl = document.getElementById('cmt-nick');
   var leftEl = document.getElementById('cmt-left');
   var countEl = document.querySelector('.cmt-count');
   var hintEl = document.getElementById('cmt-hint');
@@ -151,18 +152,19 @@
     try { return localStorage.getItem('cz_token') || ''; } catch (e) { return ''; }
   }
 
-  function createOne(text) {
+  function createOne(text, nickname) {
     if (mode === 'server') {
       // 留言必须先登录：带上主站会话令牌，主站反代才能识别身份。
       // 未登录时主站直接 401 AUTH_REQUIRED，下面把错误转成可点击的提示。
-      // 署名由主站按会话身份注入，这里只发内容与篇目（客户端说了不算）
+      // 身份（学号 / 班级 / 姓名）由主站按会话注入，客户端说了不算；
+      // 昵称是用户自己起的，属于展示偏好，可以随请求体发过去。
       var tok = authToken();
       var headers = { 'Content-Type': 'application/json' };
       if (tok) headers['Authorization'] = 'Bearer ' + tok;
       return apiFetch(API, {
         method: 'POST',
         headers: headers,
-        body: JSON.stringify({ text: text, page: PAGE })
+        body: JSON.stringify({ text: text, page: PAGE, nickname: nickname || '' })
       }, 6000).then(function (r) {
         return r.json().then(function (d) {
           if (r.status === 401 || (d && d.error === 'AUTH_REQUIRED')) {
@@ -176,7 +178,9 @@
       });
     }
 
-    var item = { id: lsUid(), name: LOCAL_NAME, text: text, ts: Date.now() };
+    // 离线单文件：没有登录态可查，署名固定；用户填的昵称并进署名里
+    var localName = nickname ? (LOCAL_NAME + '·' + nickname) : LOCAL_NAME;
+    var item = { id: lsUid(), name: localName, text: text, ts: Date.now() };
     var list = lsLoad();
     list.unshift(item);
     if (!lsSave(list)) throw new Error('保存失败');
@@ -395,13 +399,16 @@
 
     if (submitEl) submitEl.disabled = true;
 
-    createOne(text)
+    var nickname = nickEl && nickEl.value ? nickEl.value.trim().slice(0, 16) : '';
+
+    createOne(text, nickname)
       .then(function (res) {
         // 记住归属令牌，之后才能删掉自己这条
         if (res && res.ownerToken && res.item && res.item.id) {
           ownRemember(res.item.id, res.ownerToken);
         }
         textEl.value = '';
+        if (nickEl) nickEl.value = '';
         textEl.removeAttribute('aria-invalid');
         updateCount();
 

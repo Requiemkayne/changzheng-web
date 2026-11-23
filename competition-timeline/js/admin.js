@@ -328,6 +328,18 @@
       name.className = 'mod-name';
       name.textContent = m.name || '匿名';
 
+      // 后台专属身份：姓名与用户自填昵称。公开列表只有「班级 学号」，
+      // 这两项只在这里露出来，方便管理员认出是谁发的。
+      var identity = document.createElement('span');
+      identity.className = 'mod-identity';
+      var bits = [];
+      if (m.realName) bits.push('姓名 ' + m.realName);
+      if (m.nickname) bits.push('昵称 ' + m.nickname);
+      identity.textContent = bits.join(' · ');
+      identity.title = '留言者：' + (m.className || '—') + ' / ' + (m.studentNo || '—') +
+        ' / ' + (m.realName || '—') + (m.nickname ? ' / 昵称 ' + m.nickname : '');
+      if (!bits.length) identity.hidden = true;
+
       var time = document.createElement('span');
       time.className = 'mod-time';
       time.textContent = fmt(m.ts);
@@ -348,6 +360,7 @@
 
       top.appendChild(chk);
       top.appendChild(name);
+      top.appendChild(identity);
       top.appendChild(time);
       top.appendChild(ip);
       top.appendChild(pageTag);

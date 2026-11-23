@@ -223,9 +223,9 @@ function proxyComments(req, res, u, user, db) {
   // 已登录的留言带上身份（未登录的 POST 上面已经拦掉了）
   if (user) {
     headers['x-cz-user'] = String(user.username || '')
-    // 署名由主站统一规定成「班级 + 姓名」：班级和学生真名都从 students 表查，
-    // 查不到（比如管理员 / demo）才回退 users.nickname，再回退用户名。
-    // 8899 只认这个头，前端自填的昵称一律不采信，避免冒名。
+    // 留言者身份按「学号 / 班级 / 姓名」三件套注入，另加用户可能自填的昵称槽位。
+    // 公开列表只显示「班级 学号」；姓名和昵称只有管理后台看得到。
+    // 中文与空格在 HTTP 头里会被 Node 丢掉，所以一律 URI 编码。
     let cls = ''
     let real = ''
     try {
@@ -234,9 +234,13 @@ function proxyComments(req, res, u, user, db) {
         cls = String(stu.class_name || '').trim()
         real = String(stu.name || '').trim()
       }
-    } catch (e) { /* 查不到就用下面的回退值，不影响留言 */ }
-    const display = [cls, real || user.nickname || user.username].filter(Boolean).join(' ')
-    headers['x-cz-name'] = encodeURIComponent(display)
+    } catch (e) { /* 查不到就留空，前台按学号显示 */ }
+    const no = String(user.username || '')
+    headers['x-cz-no'] = encodeURIComponent(no)
+    headers['x-cz-class'] = encodeURIComponent(cls)
+    headers['x-cz-real'] = encodeURIComponent(real)
+    // 兼容旧头：早期 8899 只认拼好的 x-cz-name，改成「班级 学号」口径
+    headers['x-cz-name'] = encodeURIComponent([cls, no].filter(Boolean).join(' '))
   }
   // 留言服务（8899）只接受主站反代：靠这个内部口令区分「主站转发」与「直连冒名」
   const internalKey = String(process.env.COMMENTS_INTERNAL_KEY || '')
