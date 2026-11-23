@@ -342,8 +342,17 @@
 
   function thanksHTML(nodes) {
     const credits = root.CZ_MOCK_CREDITS || {}
+    // 礼花形象版权署名：CC BY-NC-SA 4.0 要求署名原角色作者与二创作者、附协议链接
+    const credit =
+      '<p class="thanks-credit">' +
+        '点开时的礼花形象：DeepSeek 娘 · 蓝色大肥鱼 —— ' +
+        '原角色 <a href="https://space.bilibili.com/4456176" target="_blank" rel="noopener noreferrer">上善无形</a>' +
+        ' · 女仆形象 <a href="https://space.bilibili.com/4168597" target="_blank" rel="noopener noreferrer">ZipZipPipe</a>' +
+        ' · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>' +
+      '</p>'
     return thanksGroup('网页开发', credits.devTeam || [], 0) +
-      thanksGroup('素材绘制', mergeCredits(drawingAuthors(nodes), credits.drawTeamExtra, credits.drawTeamHide), 1)
+      thanksGroup('素材绘制', mergeCredits(drawingAuthors(nodes), credits.drawTeamExtra, credits.drawTeamHide), 1) +
+      credit
   }
 
   // role=button + tabindex 元素的键盘激活：Enter / Space；e.target 必须是自己，避免子按钮连带触发
