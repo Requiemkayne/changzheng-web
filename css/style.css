@@ -2953,23 +2953,6 @@ a { color: var(--red-mid); text-decoration: none; }
   word-break: break-word;
 }
 
-/* 礼花形象版权署名（CC BY-NC-SA 4.0 要求署名与协议链接） */
-.thanks-credit {
-  margin: 14px 0 0;
-  padding-top: 10px;
-  border-top: 1px dashed rgba(201, 162, 39, 0.22);
-  font-size: 11px;
-  line-height: 1.75;
-  color: var(--muted);
-  letter-spacing: 0.5px;
-}
-.thanks-credit a {
-  color: var(--gold-deep);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.thanks-credit a:hover { color: var(--red-mid); }
-
 /* ---------- 特别鸣谢 · 礼花特效层 ---------- */
 /* 固定覆盖层：鱼和礼花都在里面，pointer-events:none 不挡操作 */
 .celebrate-layer {
