@@ -402,7 +402,11 @@ async function handleApi(db, req, res, pathname, query) {
   // 答题挑战总分榜（公开：未登录可看榜，登录附我的名次）
   if (req.method === 'GET' && pathname === '/api/challenge/leaderboard') {
     const viewer = auth.getUserByToken(db, getToken(req))
-    return json(res, 200, challenge.challengeLeaderboard(db, viewer ? viewer.id : null))
+    // 支持分页：前端「加载更多」用 ?limit=&offset=
+    const qs = new URL(req.url, 'http://localhost').searchParams
+    const limit = Number(qs.get('limit')) || 50
+    const offset = Number(qs.get('offset')) || 0
+    return json(res, 200, challenge.challengeLeaderboard(db, viewer ? viewer.id : null, { limit, offset }))
   }
 
   // 以下接口需要登录（progress 除外：未登录返回 null，游客可浏览首页）

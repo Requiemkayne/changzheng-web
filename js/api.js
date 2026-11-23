@@ -800,12 +800,16 @@ function getProgress() {
 
   /* ================= 答题挑战总分榜（11 节点 best 合计；mock 本机单用户） ================= */
 
-  /** 总分榜：全部节点答题 best 之和，前 50 名 + 我的名次 */
-  function challengeLeaderboard() {
+  /**
+   * 总分榜：正式录入学生的节点答题 best 之和
+   * @param {{limit?:number, offset?:number}} [opts] 分页（前端「加载更多」用）
+   */
+  function challengeLeaderboard(opts) {
+    const o = opts || {}
     if (config.USE_MOCK) {
       // 游客成绩不计入总分榜（与竞赛榜一致）
       if (isGuest()) {
-        return Promise.resolve({ ok: true, list: [], myRank: null, guest: true })
+        return Promise.resolve({ ok: true, list: [], total: 0, hasMore: false, myRank: null, guest: true })
       }
       return getConfig().then(cfg => {
         return getNodes().then(nodes => {
@@ -821,11 +825,13 @@ function getProgress() {
           const list = (total > 0 || completed > 0)
             ? [{ rank: 1, userId: 'me', name, total, completed }]
             : []
-          return { ok: true, list, myRank: list.length ? 1 : null, myId: list.length ? 'me' : null }
+          return { ok: true, list, total: list.length, offset: 0, limit: 50, hasMore: false, myRank: list.length ? 1 : null, myId: list.length ? 'me' : null }
         })
       })
     }
-    return http('challenge/leaderboard')
+    const limit = Math.max(1, Math.min(200, Number(o.limit) || 50))
+    const offset = Math.max(0, Number(o.offset) || 0)
+    return http('challenge/leaderboard?limit=' + limit + '&offset=' + offset)
   }
 
   /* ================= 题目工具 ================= */

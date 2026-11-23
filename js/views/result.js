@@ -79,8 +79,9 @@
         (doneAll ? '' : '<div class="result-hint">还没走完 ' + nodes.length + ' 个节点，以下是当前累计总分与名次；每完成一个节点，总分和排名都会立即更新</div>') +
       '</div>' +
       '<div class="card">' +
-        '<div class="lb-head">实时排名<small>按 ' + nodes.length + ' 节点合计总分 · 前 ' + list.length + ' 名</small></div>' +
-        rankHtml +
+        '<div class="lb-head">实时排名<small>按 ' + nodes.length + ' 节点合计总分 · 共 ' + (lb.total || list.length) + ' 人上榜</small></div>' +
+        '<div id="lb-list-box">' + rankHtml + '</div>' +
+        (lb.hasMore ? '<div class="lb-more-wrap"><button type="button" class="btn btn-ghost" id="btn-load-more">加载更多</button></div>' : '') +
       '</div>' +
       '<div class="quiz-actions">' +
         '<a class="btn btn-primary" href="#/">返回节点列表</a>' +
@@ -91,6 +92,42 @@
     // 顶部返回键：绑定到 goBack（有站内上一页就后退，否则回首页）
     const backBtn = rootEl.querySelector('.back-link')
     if (backBtn) backBtn.addEventListener('click', goBack)
+
+    // 「加载更多」：按 offset 续拉，把新行追加到已有列表后面
+    const moreBtn = rootEl.querySelector('#btn-load-more')
+    if (moreBtn) {
+      moreBtn.addEventListener('click', () => {
+        const box = rootEl.querySelector('#lb-list-box')
+        const shown = box ? box.querySelectorAll('.lb-row').length : list.length
+        moreBtn.disabled = true
+        moreBtn.textContent = '加载中…'
+        api.challengeLeaderboard({ limit: 50, offset: shown }).then(next => {
+          const rows = (next && next.list) || []
+          if (box && rows.length) {
+            const html = rows.map(x => {
+              const mine = next.myId != null && x.userId === next.myId
+              return '<div class="lb-row' + (mine ? ' lb-me' : '') + '">' +
+                '<div class="lb-rank">' + rankBadge(x.rank) + '</div>' +
+                '<div class="lb-name">' + F.escapeHtml(x.name) + '</div>' +
+                '<div class="lb-score">' + x.total + '<span class="lb-score-unit">分</span></div>' +
+                '<div class="lb-completed">' + x.completed + ' 节点</div>' +
+              '</div>'
+            }).join('')
+            box.insertAdjacentHTML('beforeend', html)
+          }
+          if (next && next.hasMore) {
+            moreBtn.disabled = false
+            moreBtn.textContent = '加载更多'
+          } else {
+            const wrap = moreBtn.parentNode
+            if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap)
+          }
+        }).catch(() => {
+          moreBtn.disabled = false
+          moreBtn.textContent = '加载更多'
+        })
+      })
+    }
 
     // 刷新排名：重新取一遍进度与榜单（服务端按最新 quiz_scores 算，不缓存）
     const refreshBtn = rootEl.querySelector('#btn-refresh-rank')
