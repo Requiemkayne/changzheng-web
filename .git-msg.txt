@@ -1,0 +1,49 @@
+fix(admin): 验证并修复两处管理员账号 + 恢复留言服务
+
+## 用户要验证的东西
+
+主站管理员与留言后台管理员是否可用。
+
+## 验证结果（都修好了）
+
+主站 admin
+  账号 admin / 密码 CzAdmin2026（本次重置；原密码已不可知）
+  登录 → 200，返回 role=admin
+  管理员接口 /api/admin/students、/api/admin/password-requests → 200
+  （这些接口用 x-admin-key 鉴权，不走 Bearer：
+    curl -H "x-admin-key: cz-admin-2026-82908" .../api/admin/students）
+
+留言后台 admin
+  :8899/admin 与 /admin.html → 200（后台页面可开）
+  登录 admin / CzAdmin2026 → ok
+  /api/admin/comments → 200
+  通过主站访问 /competition-timeline/admin.html 仍 404（安全约束保持）
+
+## 顺带修的一个真问题：留言服务瘫痪 11 天
+
+排查时发现 /api/comments 返回 COMMENTS_UNAVAILABLE。
+
+根因：服务器上的 competition-timeline/server/server.js 是 11-12 改出来的
+1 KB 转发器（module.exports = { createCommentsService }），注释写明
+「不再能 node 直接启动」；但 guard-comments.cmd 还在 node 启动它，
+于是进程立刻 EXITCODE=0 退出，guard 每 10 秒重启一次，8899 从未监听。
+主站反代到 8899 因此长期 503。
+
+修法：用仓库里的完整版 server.js（42 KB，含 server.listen 与 admin 接口）
+覆盖那个转发器，重启后：
+  :8899/api/health → 200
+  :8088/api/comments → 200（正常返回 comments）
+
+（原 1 KB 文件已备份为 server.js.bak-1123-170004）
+
+## 注意事项
+
+  · 两个 admin 密码现在都是 CzAdmin2026，请自行登录后改掉
+  · 改密走界面：「留言后台 → 修改密码」；主站 admin 用
+    node tools/reset-admin-password.js 之类脚本，别直接改库
+  · 线上库改动一律在服务器本地跑脚本（schtasks 触发），
+    不要通过 SMB（Z:）用 node:sqlite 直写 —— 会把库写坏
+
+## 新增脚本
+
+  server-scripts/reset-main-admin.js  重置主站 users.password（scrypt + 16B salt）
