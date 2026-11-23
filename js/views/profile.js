@@ -199,15 +199,22 @@
         '</div>' +
       '</details>' +
 
+      // 特别鸣谢：标题行与上方两个折叠模块一致，但点开是弹窗（名单长，不撑页面）
+      // 放在页面最底下 —— 它是对外的致谢，不该插在个人信息中间
+      '<div class="thanks-entry" id="thanks-entry" role="button" tabindex="0">' +
+        '<h2 class="section-title">特别鸣谢</h2>' +
+        '<span class="fold-cue thanks-entry-cue" aria-hidden="true"></span>' +
+      '</div>' +
+
       '</div>'
 
     bind(rootEl, cfg, nodes, progress, checkins, states, user)
     bindMyComments(rootEl)
   }
 
-  /* ---------------- 我的留言 ---------------- */
+  /* ---------- 我的留言 ---------- */
 
-  // 状态徽章的文案与配色：待审核 / 已通过 / 被管理员删除 / 未通过
+  // 状态徽章的文案与配色：待审核 / 已通过 / 未通过 / 被管理员删除
   const CMT_STATUS = {
     pending:  { text: '待管理员审核', cls: 'pending' },
     approved: { text: '已通过', cls: 'approved' },
@@ -226,7 +233,7 @@
 
   /**
    * 「我的留言」展开时才去拉数据（避免每次进「我的」页都多打一次接口）。
-   * 数据源按登录学号，换设备也能看到；游客模式没有账号，直接给提示。
+   * 数据源按登录学号，换设备也能看到；游客模式没有账号，给一句提示。
    */
   function bindMyComments(rootEl) {
     const fold = rootEl.querySelector('#my-comments-fold')
@@ -265,6 +272,79 @@
           card.innerHTML = '<div class="mycmt-empty">留言记录加载失败，稍后重试</div>'
         })
     })
+  }
+
+  /* ---------- 特别鸣谢名单 ---------- */
+
+  // 绘制作者从节点插图的署名 caption（「瑞金出发 · 学生绘画（25003 倪小雅）」）里取：
+  // 署名只有 caption 这一处数据源，换图只改署名，页面名单不会和插图对不上。
+  // 同一学生可能参与多幅，按班级聚合去重后一个班排一行，避免铺成长名单。
+  function drawingAuthors(nodes) {
+    const byClass = {}
+    const classes = []
+    nodes.forEach(node => {
+      const blocks = (node.detail && node.detail.blocks) || []
+      blocks.forEach(b => {
+        if (b.type !== 'image' || !b.caption) return
+        const m = /学生绘画[（(]\s*(\d{4,6})\s*([^）)]*)[）)]/.exec(String(b.caption))
+        if (!m) return
+        const cls = m[1]
+        if (!byClass[cls]) {
+          byClass[cls] = []
+          classes.push(cls)
+        }
+        m[2].split(/[、,，\s]+/).forEach(name => {
+          if (name && byClass[cls].indexOf(name) < 0) byClass[cls].push(name)
+        })
+      })
+    })
+    return classes.sort().map(cls => ({ classNo: cls, names: byClass[cls] }))
+  }
+
+  // 把手工补登名单并进按班级的结果（同班合并、按名去重），并按 hide 名单过滤掉不列进鸣谢的学生
+  function mergeCredits(groups, extra, hide) {
+    const hidden = hide || []
+    const byClass = {}
+    const classes = []
+    const push = (cls, names) => {
+      if (!byClass[cls]) {
+        byClass[cls] = []
+        classes.push(cls)
+      }
+      names.forEach(n => {
+        if (!n || hidden.indexOf(n) >= 0 || byClass[cls].indexOf(n) >= 0) return
+        byClass[cls].push(n)
+      })
+    }
+    groups.forEach(g => push(g.classNo, g.names))
+    ;(extra || []).forEach(g => push(g.classNo, g.names || []))
+    return classes.sort().map(cls => ({ classNo: cls, names: byClass[cls] }))
+  }
+
+  // 一组鸣谢：编号 + 组名 + 渐隐金线做小标题，卡片里一个班一行（班级左、姓名右）。
+  // 结构与间距照「鸣谢 · Credits」参考稿原样，只把背景/配色与字体换成本站令牌。
+  function thanksGroup(num, role, groups, index) {
+    if (!groups.length) return ''
+    const rows = groups.map(g =>
+      '<div class="thanks-row">' +
+        '<span class="thanks-class">' + F.escapeHtml(g.classNo) + '</span>' +
+        '<span class="thanks-names">' + g.names.map(n => F.escapeHtml(n)).join('、') + '</span>' +
+      '</div>'
+    ).join('')
+    return '<section class="thanks-group" style="--i:' + index + '">' +
+      '<div class="thanks-group-head">' +
+        '<span class="thanks-num">' + num + '</span>' +
+        '<h3 class="thanks-group-name">' + role + '</h3>' +
+        '<span class="thanks-group-rule" aria-hidden="true"></span>' +
+      '</div>' +
+      '<div class="thanks-card">' + rows + '</div>' +
+    '</section>'
+  }
+
+  function thanksHTML(nodes) {
+    const credits = root.CZ_MOCK_CREDITS || {}
+    return thanksGroup('01', '网页开发', credits.devTeam || [], 0) +
+      thanksGroup('02', '素材绘制', mergeCredits(drawingAuthors(nodes), credits.drawTeamExtra, credits.drawTeamHide), 1)
   }
 
   // role=button + tabindex 元素的键盘激活：Enter / Space；e.target 必须是自己，避免子按钮连带触发
@@ -310,6 +390,22 @@
           hintEl.textContent = '学号 ' + st.studentNo + (st.className ? ' · ' + st.className : '')
         }
       }).catch(() => { /* 名单没同步也不影响使用 */ })
+    }
+
+    // 特别鸣谢：点开弹窗看名单（名单比模块标题长得多，放进弹窗不撑页面；
+    // 键盘用户走 onActivate，Enter / 空格都能开）
+    const thanksEntry = rootEl.querySelector('#thanks-entry')
+    if (thanksEntry) {
+      const openThanks = () => {
+        UI.dialog(
+          '特别鸣谢',
+          '<div class="dlg-content-rich">' + thanksHTML(nodes) + '</div>',
+          [{ text: '关闭', primary: true }],
+          { html: true, wide: true }
+        )
+      }
+      thanksEntry.addEventListener('click', openThanks)
+      onActivate(thanksEntry, openThanks)
     }
 
     // 进「我的」刷新一次红点（只在真有未读时亮）
