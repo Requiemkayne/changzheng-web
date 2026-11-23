@@ -413,13 +413,23 @@ function getProgress() {
   /**
    * 我的留言及审核状态。
    *
-   * 专题站把归属令牌存成 **JSON 对象** localStorage['tl-comments-own'] = { 留言id: token }，
-   * 每条留言一个独立令牌，所以这里要先解析出全部 token 再逗号拼接交给后端做 IN 查询。
-   * （早先把整串 JSON 当单个令牌传，sha256 永远匹配不上，消息里永远是空的。）
-   * 请求经主站 /api/comments/* 反代到留言服务（8899）。
+   * 主路径：按登录学号服务端查（GET /api/comments/by-student），
+   *   主站反带登录态注入 x-cz-no，换设备、清缓存都还能看到自己的留言。
+   * 兜底：未登录或接口不可用时，退回旧的浏览器令牌方式
+   *   localStorage['tl-comments-own'] = { 留言id: token }，逐个 token 拼给后端做 IN 查询。
+   * 两者都返回 { id, name, nickname, text, ts, status, auditedAt, deletedAt, page }，
+   * status ∈ pending | approved | rejected | deleted。
    */
   function getMyComments() {
     if (config.USE_MOCK) return Promise.resolve([])
+    if (isGuest()) return Promise.resolve([])
+    return http('comments/by-student')
+      .then(r => (r && r.items) || [])
+      .catch(() => getMyCommentsByOwner())
+  }
+
+  /** 旧路径：按浏览器里存的归属令牌查（离线/无登录态时兜底） */
+  function getMyCommentsByOwner() {
     let tokens = []
     try {
       const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('tl-comments-own') : ''
@@ -432,7 +442,9 @@ function getProgress() {
     } catch (e) { tokens = [] }
     tokens = Array.from(new Set(tokens))
     if (!tokens.length) return Promise.resolve([])
-    return http('comments/mine?owner=' + encodeURIComponent(tokens.join(','))).then(r => r.items || [])
+    return http('comments/mine?owner=' + encodeURIComponent(tokens.join(',')))
+      .then(r => r.items || [])
+      .catch(() => [])
   }
 
   /**
@@ -918,6 +930,7 @@ function getProgress() {
   getPasswordRequests,
   getMyStudent,
   getMyComments,
+  getMyCommentsByOwner,
   getProgress,
     getCheckins,
     saveNickname,

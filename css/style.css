@@ -2837,6 +2837,82 @@ a { color: var(--red-mid); text-decoration: none; }
 .profile-fold[open] .fold-cue { transform: rotate(-135deg); }
 .profile-fold > .card { margin-top: 2px; }
 
+/* ---------- 我的留言（「我的」页折叠区） ---------- */
+.mycmt-empty {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  padding: 18px 12px;
+  letter-spacing: 1px;
+}
+.mycmt-list { display: flex; flex-direction: column; }
+.mycmt-item {
+  padding: 12px 2px;
+  border-bottom: 1px dashed var(--line);
+}
+.mycmt-item:last-child { border-bottom: 0; }
+.mycmt-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.mycmt-status {
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+/* 四态配色沿用全站语义：待审=金、通过=红、未通过=灰、被删=灰底划线 */
+.mycmt-status-pending {
+  color: #8A6D1F;
+  background: rgba(201, 162, 39, 0.12);
+  border-color: rgba(201, 162, 39, 0.4);
+}
+.mycmt-status-approved {
+  color: #8E2A38;
+  background: rgba(168, 24, 44, 0.1);
+  border-color: rgba(168, 24, 44, 0.32);
+}
+.mycmt-status-rejected {
+  color: #6B6255;
+  background: rgba(107, 98, 85, 0.1);
+  border-color: rgba(107, 98, 85, 0.28);
+}
+.mycmt-status-deleted {
+  color: #8A8175;
+  background: rgba(138, 129, 117, 0.14);
+  border-color: rgba(138, 129, 117, 0.34);
+  text-decoration: line-through;
+}
+.mycmt-nick {
+  font-size: 11px;
+  color: var(--gold-deep);
+  background: rgba(201, 162, 39, 0.1);
+  border: 1px solid rgba(201, 162, 39, 0.24);
+  border-radius: 3px;
+  padding: 1px 6px;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mycmt-time {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.mycmt-text {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+  word-break: break-word;
+}
+
 /* ---------- 页面缩放兜底 + 首页「长征之路」入口暂时隐藏 ---------- */
 /* 移动端禁掉文字自动放大（iOS 横屏会把字号撑大，破坏版式） */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

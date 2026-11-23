@@ -44,6 +44,7 @@ function openDb(dbPath) {
       class_name  TEXT NOT NULL DEFAULT '',
       password    TEXT NOT NULL DEFAULT '',
       status      TEXT NOT NULL DEFAULT 'active',
+      email       TEXT NOT NULL DEFAULT '',
       imported_at INTEGER NOT NULL,
       updated_at  INTEGER NOT NULL
     );
@@ -114,6 +115,12 @@ function openDb(dbPath) {
   const cols = db.prepare(`SELECT name FROM pragma_table_info('progress')`).all().map(r => r.name)
   if (!cols.includes('stats')) {
     db.exec(`ALTER TABLE progress ADD COLUMN stats TEXT NOT NULL DEFAULT '{"correctCount":0,"totalCount":0}'`)
+  }
+
+  // 旧库迁移：students 表补 email 列（留言审核结果通知用）
+  const stuCols = db.prepare(`SELECT name FROM pragma_table_info('students')`).all().map(r => r.name)
+  if (!stuCols.includes('email')) {
+    db.exec(`ALTER TABLE students ADD COLUMN email TEXT NOT NULL DEFAULT ''`)
   }
 
   return db

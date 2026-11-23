@@ -188,9 +188,83 @@
         '<div class="card">' + foot + '</div>' +
       '</details>' +
 
+      // 我的留言：留言在专题站发，状态在这里看（待审核 / 已通过 / 被管理员删除）
+      '<details class="profile-fold" id="my-comments-fold">' +
+        '<summary class="profile-fold-head">' +
+          '<h2 class="section-title">我的留言</h2>' +
+          '<span class="fold-cue" aria-hidden="true"></span>' +
+        '</summary>' +
+        '<div class="card" id="my-comments-card">' +
+          '<div class="mycmt-empty">展开后加载…</div>' +
+        '</div>' +
+      '</details>' +
+
       '</div>'
 
     bind(rootEl, cfg, nodes, progress, checkins, states, user)
+    bindMyComments(rootEl)
+  }
+
+  /* ---------------- 我的留言 ---------------- */
+
+  // 状态徽章的文案与配色：待审核 / 已通过 / 被管理员删除 / 未通过
+  const CMT_STATUS = {
+    pending:  { text: '待管理员审核', cls: 'pending' },
+    approved: { text: '已通过', cls: 'approved' },
+    rejected: { text: '未通过', cls: 'rejected' },
+    deleted:  { text: '被管理员删除', cls: 'deleted' }
+  }
+
+  function fmtCmtTime(ts) {
+    if (!ts) return ''
+    const d = new Date(Number(ts))
+    if (isNaN(d.getTime())) return ''
+    const p = n => (n < 10 ? '0' + n : '' + n)
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+      ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
+  }
+
+  /**
+   * 「我的留言」展开时才去拉数据（避免每次进「我的」页都多打一次接口）。
+   * 数据源按登录学号，换设备也能看到；游客模式没有账号，直接给提示。
+   */
+  function bindMyComments(rootEl) {
+    const fold = rootEl.querySelector('#my-comments-fold')
+    const card = rootEl.querySelector('#my-comments-card')
+    if (!fold || !card) return
+    let loaded = false
+
+    function renderList(items) {
+      if (!items.length) {
+        card.innerHTML = '<div class="mycmt-empty">还没有发过留言。去「青春经管」的三篇报道下面说两句吧</div>'
+        return
+      }
+      const rows = items.map(c => {
+        const st = CMT_STATUS[c.status] || { text: c.status || '未知', cls: 'pending' }
+        const nick = c.nickname ? '<span class="mycmt-nick">' + F.escapeHtml(c.nickname) + '</span>' : ''
+        return '<div class="mycmt-item">' +
+          '<div class="mycmt-top">' +
+            '<span class="mycmt-status mycmt-status-' + st.cls + '">' + F.escapeHtml(st.text) + '</span>' +
+            nick +
+            '<span class="mycmt-time">' + F.escapeHtml(fmtCmtTime(c.ts)) + '</span>' +
+          '</div>' +
+          '<div class="mycmt-text">' + F.escapeHtml(c.text) + '</div>' +
+        '</div>'
+      }).join('')
+      card.innerHTML = '<div class="mycmt-list">' + rows + '</div>'
+    }
+
+    fold.addEventListener('toggle', () => {
+      if (!fold.open || loaded) return
+      loaded = true
+      card.innerHTML = '<div class="mycmt-empty">加载中…</div>'
+      Promise.resolve(api.getMyComments && api.getMyComments())
+        .then(list => renderList(Array.isArray(list) ? list : []))
+        .catch(() => {
+          loaded = false
+          card.innerHTML = '<div class="mycmt-empty">留言记录加载失败，稍后重试</div>'
+        })
+    })
   }
 
   // role=button + tabindex 元素的键盘激活：Enter / Space；e.target 必须是自己，避免子按钮连带触发

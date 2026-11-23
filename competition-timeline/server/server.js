@@ -28,6 +28,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const mailer = require('./mailer');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT || 8899);
@@ -94,6 +95,63 @@ function headerName(req) {
   return headerField(req, 'x-cz-name');
 }
 
+/**
+ * 管理员处理完留言后，给作者发一封通知邮件。
+ *
+ * 约定：
+ *   · 邮件发不出去绝不回滚审核结果 —— 结果先落库，通知是尽力而为；
+ *     失败只写日志（运维可在 cz-comments.log 里看到原因）。
+ *   · 没配 SMTP_HOST（mailer.enabled() 为假）时静默跳过，不报错。
+ *   · 作者没留邮箱也跳过。
+ */
+const NOTIFY_TEXT = {
+  approved: {
+    subject: '你的留言已通过审核',
+    lead: '你的留言已通过管理员审核，现在可以在「青春经管」对应报道下面看到了。'
+  },
+  rejected: {
+    subject: '你的留言未通过审核',
+    lead: '你的留言未通过管理员审核，因此不会公开展示。如有疑问请联系任课老师。'
+  },
+  deleted: {
+    subject: '你的留言已被管理员删除',
+    lead: '你之前发表的一条留言已被管理员删除，不再公开展示。如有疑问请联系任课老师。'
+  }
+};
+
+function notifyAuthor(row, action) {
+  const tpl = NOTIFY_TEXT[action];
+  if (!tpl || !row || !row.email) return;
+  if (!mailer.enabled()) return;
+  const pageText = { 'series-1': '系列一', 'series-2': '系列二', 'series-3': '系列三' }[row.page] || row.page || '';
+  const when = new Date(Number(row.created_at) || Date.now());
+  const body = [
+    '同学你好：',
+    '',
+    tpl.lead,
+    '',
+    '留言内容：' + String(row.text || '').slice(0, 200),
+    '发表位置：' + pageText,
+    '发表时间：' + when.toLocaleString('zh-CN', { hour12: false }),
+    row.nickname ? '当时昵称：' + row.nickname : '',
+    '',
+    '此邮件由长征网站自动发出，请勿直接回复。'
+  ].filter((x) => x !== '').join('\n');
+  mailer.send({ to: row.email, subject: tpl.subject, text: body })
+    .then((r) => {
+      if (r.ok) console.log('已发审核通知 → ' + row.email + '（' + action + '）');
+      else console.error('审核通知未发出: ' + r.error + ' → ' + row.email);
+    })
+    .catch(() => { /* send 本身不会 reject，兜底 */ });
+}
+
+/** 取一条留言的发信所需字段（软删与审核共用） */
+function mailRow(id) {
+  try {
+    return db.prepare('SELECT id, text, page, created_at, nickname, email FROM comments WHERE id = ?').get(id) || null;
+  } catch (e) { return null; }
+}
+
 // 班级 + 学号 会比单个昵称长，留到 24；cleanText 会再按长度兜底
 const MAX_NAME = 24;
 const MAX_NICK = 16;
@@ -152,8 +210,14 @@ db.exec(`
   if (!cols.includes('student_no')) db.exec("ALTER TABLE comments ADD COLUMN student_no TEXT NOT NULL DEFAULT ''");
   if (!cols.includes('class_name')) db.exec("ALTER TABLE comments ADD COLUMN class_name TEXT NOT NULL DEFAULT ''");
   if (!cols.includes('real_name')) db.exec("ALTER TABLE comments ADD COLUMN real_name TEXT NOT NULL DEFAULT ''");
+  // 管理员删除改成软删除（status='deleted'），这样作者在「我的留言」里
+  // 还能看到「被管理员删除」，而不是无声消失。自己删自己的仍是物理删除。
+  if (!cols.includes('deleted_at')) db.exec('ALTER TABLE comments ADD COLUMN deleted_at INTEGER');
+  // 作者邮箱：主站反代时按登录身份注入，审核结果通知就发到这个地址
+  if (!cols.includes('email')) db.exec("ALTER TABLE comments ADD COLUMN email TEXT NOT NULL DEFAULT ''");
   db.exec('CREATE INDEX IF NOT EXISTS idx_comments_status ON comments(status, created_at DESC)');
   db.exec('CREATE INDEX IF NOT EXISTS idx_comments_page ON comments(page, status, created_at DESC)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_comments_student ON comments(student_no, created_at DESC)');
 })();
 
 /* ---------------- 预编译语句 ---------------- */
@@ -179,12 +243,21 @@ const qCountStatusOfPage = db.prepare(
 const qOne = db.prepare('SELECT id, status, owner_hash FROM comments WHERE id = ?');
 const qInsert = db.prepare(
   'INSERT INTO comments (id, name, text, ip, created_at, status, owner_hash, page,' +
-  ' nickname, student_no, class_name, real_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ' nickname, student_no, class_name, real_name, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
 );
 const qAudit = db.prepare('UPDATE comments SET status = ?, audited_at = ?, audited_by = ? WHERE id = ?');
 const qPin = db.prepare('UPDATE comments SET pinned = ?, pinned_at = ? WHERE id = ?');
 const qDelete = db.prepare('DELETE FROM comments WHERE id = ?');
 const qDeleteByStatus = db.prepare('DELETE FROM comments WHERE status = ?');
+// 管理员删除走软删：留一行带 status='deleted'，作者才能在「我的留言」看到「被管理员删除」
+const qSoftDelete = db.prepare(
+  "UPDATE comments SET status = 'deleted', deleted_at = ?, audited_at = ?, audited_by = ? WHERE id = ?"
+);
+// 某个学号自己的留言（含待审核 / 已通过 / 被管理员删除），给主站「我的留言」用
+const qByStudent = db.prepare(
+  'SELECT id, name, nickname, text, created_at, status, audited_at, page, pinned, deleted_at ' +
+  'FROM comments WHERE student_no = ? ORDER BY created_at DESC LIMIT 100'
+);
 
 const qUserByName = db.prepare('SELECT * FROM users WHERE username = ?');
 const qUserById = db.prepare('SELECT * FROM users WHERE id = ?');
@@ -586,6 +659,38 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  // 「我的留言」：按登录学号取本人全部留言（含待审核 / 已通过 / 被管理员删除）。
+  // 学号来自主站反代注入的 x-cz-no —— 主站对这个路径强制要求登录，客户端伪造不了。
+  if (url === '/api/comments/by-student' && method === 'GET') {
+    const no = headerField(req, 'x-cz-no');
+    if (!no) {
+      return sendJson(res, 401, {
+        ok: false, error: 'AUTH_REQUIRED', message: '请先登录后再查看自己的留言',
+      });
+    }
+    let rows;
+    try {
+      rows = qByStudent.all(no);
+    } catch (e) {
+      return sendJson(res, 500, { ok: false, error: 'DB_ERROR' });
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      items: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        nickname: r.nickname || '',
+        text: r.text,
+        ts: r.created_at,
+        status: r.status,           // pending | approved | rejected | deleted
+        auditedAt: r.audited_at || null,
+        deletedAt: r.deleted_at || null,
+        page: r.page,
+        pinned: !!r.pinned,
+      })),
+    });
+  }
+
   if (url.startsWith('/api/comments') && method === 'GET' && !url.startsWith('/api/admin')) {
     // 按篇取留言；不带 page 时按 series-1，保持首页旧行为
     const page = pickPage(new URL(rawUrl, 'http://x').searchParams.get('page'));
@@ -635,6 +740,8 @@ const server = http.createServer(async (req, res) => {
     const studentNo = cleanName(headerField(req, 'x-cz-no'));
     const className = cleanName(headerField(req, 'x-cz-class'));
     const realName = cleanName(headerField(req, 'x-cz-real'));
+    // 作者邮箱：审核结果通知用。主站注入；拿不到就留空（不发通知，不影响发表）
+    const authorMail = cleanName(headerField(req, 'x-cz-mail')).slice(0, 120);
     // 昵称是用户自己在留言框里填的，可以空；只做长度与不可见字符清洗
     const nickname = cleanName(body.nickname).slice(0, MAX_NICK);
 
@@ -665,7 +772,7 @@ const server = http.createServer(async (req, res) => {
     const ownerHash = sha256(ownerToken);
     try {
       qInsert.run(id, name, text, ip, ts, 'pending', ownerHash, page,
-        nickname, studentNo, className, realName);
+        nickname, studentNo, className, realName, authorMail);
       return sendJson(res, 201, {
         ok: true, pending: true,
         item: { id, name, text, ts, status: 'pending', nickname },
@@ -918,16 +1025,21 @@ const server = http.createServer(async (req, res) => {
     const next = action === 'approve' ? 'approved' : 'rejected';
     const now = Date.now();
     let n = 0;
+    const notified = [];
     try {
       for (const id of ids) {
         if (!qOne.get(id)) continue;
         qAudit.run(next, now, s.username, id);
         n++;
+        const row = mailRow(id);
+        if (row) notified.push({ row, action: next });
       }
     } catch (e) {
       return sendJson(res, 500, { ok: false, error: 'DB_ERROR' });
     }
-    return sendJson(res, 200, { ok: true, affected: n, status: next });
+    // 审核结果已经落库，通知邮件异步补发（失败只记日志，不回滚审核）
+    notified.forEach((x) => notifyAuthor(x.row, x.action === 'approved' ? 'approved' : 'rejected'));
+    return sendJson(res, 200, { ok: true, affected: n, status: next, notified: notified.length });
   }
 
   // 置顶 / 取消置顶
@@ -963,12 +1075,16 @@ const server = http.createServer(async (req, res) => {
   const delMatch = url.match(/^\/api\/admin\/comments\/([A-Za-z0-9_-]{4,64})$/);
   if (delMatch && method === 'DELETE') {
     if (!sameOrigin(req)) return sendJson(res, 403, { ok: false, error: 'BAD_ORIGIN' });
-    if (!requireAuth(req, res)) return;
+    const sess = requireAuth(req, res);
+    if (!sess) return;
     const id = delMatch[1];
     try {
       if (!qOne.get(id)) return sendJson(res, 404, { ok: false, error: 'NOT_FOUND' });
-      qDelete.run(id);
-      return sendJson(res, 200, { ok: true, id });
+      const row = mailRow(id);
+      // 软删除：留言从公开列表消失，但作者在「我的留言」里能看到「被管理员删除」
+      qSoftDelete.run(Date.now(), Date.now(), sess.username, id);
+      if (row) notifyAuthor(row, 'deleted');
+      return sendJson(res, 200, { ok: true, id, soft: true });
     } catch (e) {
       return sendJson(res, 500, { ok: false, error: 'DB_ERROR' });
     }

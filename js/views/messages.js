@@ -59,11 +59,12 @@
         title: '留言审核',
         status: c.status,
         statusText: c.status === 'approved' ? '已通过'
-          : c.status === 'rejected' ? '未通过' : '待审核',
+          : c.status === 'rejected' ? '未通过'
+          : c.status === 'deleted' ? '被管理员删除' : '待审核',
         body: c.text || '',
-        note: c.page ? ('篇目：' + c.page) : '',
-        ts: c.auditedAt || c.createdAt,
-        resolvedAt: c.auditedAt || 0,
+        note: c.nickname ? ('昵称：' + c.nickname) : (c.page ? ('篇目：' + c.page) : ''),
+        ts: c.auditedAt || c.deletedAt || c.ts || c.createdAt,
+        resolvedAt: c.auditedAt || c.deletedAt || 0,
       }))
 
       const all = pwItems.concat(cmItems).sort((a, b) => (b.ts || 0) - (a.ts || 0))

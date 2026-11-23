@@ -228,17 +228,25 @@ function proxyComments(req, res, u, user, db) {
     // 中文与空格在 HTTP 头里会被 Node 丢掉，所以一律 URI 编码。
     let cls = ''
     let real = ''
+    let mail = ''
     try {
-      const stu = db.prepare('SELECT name, class_name FROM students WHERE student_no = ?').get(user.username)
+      const stu = db.prepare('SELECT name, class_name, email FROM students WHERE student_no = ?').get(user.username)
       if (stu) {
         cls = String(stu.class_name || '').trim()
         real = String(stu.name || '').trim()
+        mail = String(stu.email || '').trim()
       }
     } catch (e) { /* 查不到就留空，前台按学号显示 */ }
     const no = String(user.username || '')
+    // 没登记邮箱就按学校域名推一个（学号@域名），审核结果通知往这里发
+    if (!mail && /^\d{6,}$/.test(no)) {
+      const domain = String(process.env.MAIL_DOMAIN || 'shems.edu.cn').trim()
+      mail = no + '@' + domain
+    }
     headers['x-cz-no'] = encodeURIComponent(no)
     headers['x-cz-class'] = encodeURIComponent(cls)
     headers['x-cz-real'] = encodeURIComponent(real)
+    headers['x-cz-mail'] = encodeURIComponent(mail)
     // 兼容旧头：早期 8899 只认拼好的 x-cz-name，改成「班级 学号」口径
     headers['x-cz-name'] = encodeURIComponent([cls, no].filter(Boolean).join(' '))
   }
@@ -954,8 +962,12 @@ function startServer(port) {
       }
       if (u.pathname.startsWith('/api/')) {
         if (isCommentsApi(u.pathname)) {
-          // 留言必须先登录：写接口（POST）没有有效会话就拒绝，读接口（GET）保持公开
-          if (req.method === 'POST') {
+          // 留言必须要登录的两类请求：
+          //   POST /api/comments      —— 发表
+          //   GET  /api/comments/by-student —— 看「我的留言」，身份靠反代头注入
+          // 其余 GET（公开列表）保持免登录。
+          const needsAuth = req.method === 'POST' || u.pathname === '/api/comments/by-student'
+          if (needsAuth) {
             const token = getToken(req)
             const user = token ? auth.getUserByToken(db, token) : null
             if (!user) {
