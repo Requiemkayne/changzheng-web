@@ -92,9 +92,12 @@
 
   /**
    * dialog('确认重置', '将清除本地进度…', [{text:'取消'},{text:'确定', primary:true, onClick}])
+   * 第四个参数 { html: true } 时 content 视为「已转义好的 HTML」（名单这类结构化内容），
+   * 调用方必须逐个字符串过 F.escapeHtml，不允许把原始数据直接拼进去。
+   * opts.wide 时弹窗加宽到 420px（需要横向排版的名单类内容）。
    */
   let dlgSeq = 0
-  function dialog(title, content, buttons) {
+  function dialog(title, content, buttons, opts) {
     const opener = document.activeElement      // 触发元素，关闭时归还焦点
     const mask = document.createElement('div')
     mask.className = 'dlg-mask'
@@ -102,12 +105,12 @@
     const hasTitle = title !== undefined && title !== null && title !== ''
     let html =
       // role/aria-modal + 有标题则 aria-labelledby 指向标题节点，无标题退回 aria-label
-      '<div class="dlg" role="dialog" aria-modal="true" ' +
+      '<div class="dlg' + (opts && opts.wide ? ' dlg-wide' : '') + '" role="dialog" aria-modal="true" ' +
       (hasTitle
         ? 'aria-labelledby="' + titleId + '"'
         : 'aria-label="' + F.escapeHtml(String(content || '提示')) + '"') + '>' +
       '<div class="dlg-title"' + (hasTitle ? ' id="' + titleId + '"' : '') + '>' + F.escapeHtml(title) + '</div>' +
-      '<div class="dlg-content">' + F.escapeHtml(content) + '</div>' +
+      '<div class="dlg-content">' + (opts && opts.html ? content : F.escapeHtml(content)) + '</div>' +
       '<div class="dlg-btns">'
     buttons.forEach((b, i) => {
       html += '<button class="btn ' + (b.primary ? 'btn-primary' : 'btn-ghost') + '" data-i="' + i + '">' + F.escapeHtml(b.text) + '</button>'

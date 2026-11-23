@@ -2837,6 +2837,141 @@ a { color: var(--red-mid); text-decoration: none; }
 .profile-fold[open] .fold-cue { transform: rotate(-135deg); }
 .profile-fold > .card { margin-top: 2px; }
 
+/* ---------- 特别鸣谢（弹窗内） ---------- */
+/* 弹窗里的富内容：比普通正文更宽、留白更舒展 */
+.dlg-content-rich { text-align: left; }
+
+.thanks-group {
+  margin: 0 0 22px;
+  animation: thanks-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.12s);
+}
+.thanks-group:last-of-type { margin-bottom: 4px; }
+@keyframes thanks-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 组标题：编号徽章 + 组名 + 渐隐金线 */
+.thanks-group-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+.thanks-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 20px;
+  padding: 0 5px;
+  font-family: var(--font-base);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+  color: #7A5A15;
+  background: linear-gradient(150deg, #FBF0C8, #E8CE86);
+  border: 1px solid rgba(176, 132, 32, 0.45);
+  border-radius: 3px;
+}
+.thanks-group-name {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--red-dark);
+  white-space: nowrap;
+}
+.thanks-group-rule {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.55), rgba(201, 162, 39, 0.06));
+}
+
+/* 卡片：一个班一行，班级在左用等宽数字，姓名在右可换行 */
+.thanks-card {
+  padding: 12px 14px;
+  background: #FFFDF8;
+  border: 1px solid rgba(201, 162, 39, 0.26);
+  border-radius: var(--r-sm);
+}
+.thanks-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.thanks-row + .thanks-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(201, 162, 39, 0.22);
+}
+.thanks-class {
+  flex: 0 0 4.2em;
+  font-family: var(--font-base);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-deep);
+}
+.thanks-names {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-title);
+  font-size: 14px;
+  line-height: 1.85;
+  letter-spacing: 1px;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+/* ---------- 特别鸣谢 · 礼花特效层 ---------- */
+/* 固定覆盖层：鱼和礼花都在里面，pointer-events:none 不挡操作 */
+.celebrate-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+  overflow: hidden;
+}
+.celebrate-layer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.celebrate-fish {
+  position: absolute;
+  left: 50%;
+  bottom: -180px;
+  width: 170px;
+  height: 170px;
+  margin-left: -85px;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 10px 22px rgba(37, 92, 140, 0.35));
+  animation: fish-pop 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+             fish-wiggle 0.9s ease-in-out 1.05s infinite;
+}
+.celebrate-fish svg { width: 100%; height: 100%; display: block; }
+@keyframes fish-pop {
+  0%   { transform: translateY(0) scale(0.4); opacity: 0; }
+  55%  { transform: translateY(-320px) scale(1.08); opacity: 1; }
+  100% { transform: translateY(-295px) scale(1); opacity: 1; }
+}
+@keyframes fish-wiggle {
+  0%, 100% { transform: translateY(-295px) rotate(-4deg); }
+  50%      { transform: translateY(-310px) rotate(4deg); }
+}
+/* 尊重减少动效偏好：直接静态出现，不抖动 */
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-fish { animation: fish-pop 0.4s ease-out both; }
+  .thanks-group { animation: none; }
+}
+
 /* ---------- 我的留言（「我的」页折叠区） ---------- */
 .mycmt-empty {
   font-size: 13px;

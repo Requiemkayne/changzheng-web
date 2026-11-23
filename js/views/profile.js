@@ -403,6 +403,10 @@
           [{ text: '关闭', primary: true }],
           { html: true, wide: true }
         )
+        // 点开时胖鲸鱼女仆出来撒礼花（纯装饰，失败不影响弹窗）
+        if (root.CZ_CELEBRATE && root.CZ_CELEBRATE.play) {
+          try { root.CZ_CELEBRATE.play() } catch (e) { /* 忽略 */ }
+        }
       }
       thanksEntry.addEventListener('click', openThanks)
       onActivate(thanksEntry, openThanks)
