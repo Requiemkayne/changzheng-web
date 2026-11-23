@@ -29,11 +29,9 @@
       let questions = []
       let meta = null
       let submitting = false
-      let isLastNode = false   // 是否 11 节点中的最后一个（完成答题后直达总分结算页）
-      let resultTimer = null   // 末节点结果页 → 总分结算页的自动跳转定时器
-
-      // 末节点结果页停留时长：让用户看完本场对错与得分，再自动进入总分结算
-      const RESULT_AUTO_MS = 2600
+      // 结果页不再自动跳转，所以不需要再判断「是不是末节点」。
+      // resultTimer 留着是给「超时自动交卷」那条路径收尾用的（clearResultTimer 在离开/重开时清）。
+      let resultTimer = null
       function clearResultTimer() {
         if (resultTimer) { clearTimeout(resultTimer); resultTimer = null }
       }
@@ -44,8 +42,6 @@
         if (!r.ok) return handleUnlockError(rootEl, r.error, mode, code)
         questions = r.questions
         meta = r.meta
-        isLastNode = mode === 'node' && Array.isArray(nodes) && nodes.length > 0 &&
-          nodes[nodes.length - 1].code === code
         startTimer()
         renderQuiz()
       }).catch(err => {
@@ -386,13 +382,16 @@
             '<h2 class="review-title">答题解析</h2>' +
             review +
           '</div>' +
-          (mode === 'node' && isLastNode
-            ? '<div class="result-auto-tip">已走完全部 11 个节点，正在为你进入总分结算页…</div>'
+          /* 只提示「成绩已更新」，不自动跳走：让用户自己决定要不要看总排名。
+             之前末节点会自动进结算页，导致没做完 11 个节点的人也被告知「已走完全部」，
+             分数还是一次不完整的合计 —— 现在改成手动点。 */
+          (mode === 'node'
+            ? '<div class="result-auto-tip">本节点成绩已记录，总分与实时排名同步更新。需要查看名次就点下面「查看我的成绩」。</div>'
             : '') +
           '<div class="quiz-actions">' +
             (mode === 'node'
-              ? '<a class="btn btn-primary" href="' + (isLastNode ? '#/result' : '#/') + '">' +
-                (isLastNode ? '查看总分结算' : '返回节点列表') + '</a>'
+              ? '<a class="btn btn-primary" href="#/result">查看我的成绩</a>' +
+                '<a class="btn btn-ghost action-gap" href="#/">返回节点列表</a>'
               : '<a class="btn btn-primary" href="#/">返回首页</a>') +
             '<button class="btn btn-ghost action-gap" id="btn-restart">重新挑战</button>' +
           '</div>' +
@@ -425,11 +424,9 @@
           window.scrollTo(0, 0)
         })
 
-        // 末节点：本场对错与得分展示片刻后自动进入总分结算页（需求：完成最后一个节点答题后直达结算，不回列表）
+        // 不再自动跳总分结算页：把「看完本场结果后是否看名次」交给用户点按钮决定。
+        // clearResultTimer 保留着，重新挑战 / 离开页面时仍要清定时器（超时提示那边会用）。
         clearResultTimer()
-        if (mode === 'node' && isLastNode) {
-          resultTimer = setTimeout(() => { location.hash = '#/result' }, RESULT_AUTO_MS)
-        }
       }
 
       // 离开页面：清掉倒计时与自动跳转定时器，避免它在后台继续跑

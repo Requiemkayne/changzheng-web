@@ -1,6 +1,7 @@
 /**
- * 总分结算页 —— 完成最后一个节点答题后直达
- * 展示：全部节点合计总分（各节点答题 best 之和）+ 实时排名（服务端按同口径全量计算）
+ * 总分结算页 —— 用户主动进入（答题结果页的「查看我的成绩」，或直接 #/result）
+ * 展示：累计总分（各节点答题 best 之和）+ 实时排名（服务端按同口径全量计算）
+ * 页内有「刷新排名」按钮，重取一次进度与榜单；节点没走完也不拦，只提示当前是累计值
  */
 ;(function (root) {
   const VIEWS = root.CZ_VIEWS || (root.CZ_VIEWS = {})
@@ -75,7 +76,7 @@
         '<div class="result-detail">' + completed + ' / ' + nodes.length + ' 节点通关' +
           (myRank != null ? ' · 我的排名 第 ' + myRank + ' 名' : '') +
         '</div>' +
-        (doneAll ? '' : '<div class="result-hint">完成第 ' + nodes.length + ' 个节点答题后自动抵达本页；合计总分按各节点最佳成绩累计</div>') +
+        (doneAll ? '' : '<div class="result-hint">还没走完 ' + nodes.length + ' 个节点，以下是当前累计总分与名次；每完成一个节点，总分和排名都会立即更新</div>') +
       '</div>' +
       '<div class="card">' +
         '<div class="lb-head">实时排名<small>按 ' + nodes.length + ' 节点合计总分 · 前 ' + list.length + ' 名</small></div>' +
@@ -83,12 +84,23 @@
       '</div>' +
       '<div class="quiz-actions">' +
         '<a class="btn btn-primary" href="#/">返回节点列表</a>' +
+        '<button type="button" class="btn btn-ghost action-gap" id="btn-refresh-rank">刷新排名</button>' +
       '</div>' +
       '</div>'
 
     // 顶部返回键：绑定到 goBack（有站内上一页就后退，否则回首页）
     const backBtn = rootEl.querySelector('.back-link')
     if (backBtn) backBtn.addEventListener('click', goBack)
+
+    // 刷新排名：重新取一遍进度与榜单（服务端按最新 quiz_scores 算，不缓存）
+    const refreshBtn = rootEl.querySelector('#btn-refresh-rank')
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        refreshBtn.disabled = true
+        refreshBtn.textContent = '刷新中…'
+        VIEWS.result.mount(rootEl)   // 结算页不需要路由参数
+      })
+    }
   }
 
   function rankBadge(rank) {
