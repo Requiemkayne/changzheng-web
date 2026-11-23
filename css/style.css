@@ -901,6 +901,19 @@ a { color: var(--red-mid); text-decoration: none; }
 
 /* 打卡区 */
 .checkin-area { margin-top: 22px; }
+
+/* 本节点排行（节点详情页底部，默认收起） */
+.node-rank { margin-top: 18px; padding: 16px 16px 8px; }
+.node-rank-toggle {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+}
+.node-rank-toggle svg { width: 17px; height: 17px; }
+.node-rank-body { margin-top: 14px; }
+.node-rank-body[hidden] { display: none; }
+.node-rank-body .lb-head { margin-top: 0; }
+.node-rank-body .lb-myrank { margin-top: 4px; }
 .checkin-hint {
   background: var(--red-bg);
   border: 1px solid rgba(168, 24, 44, 0.2);

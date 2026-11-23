@@ -203,15 +203,20 @@ function submitContest(db, userId, contestId, answers, durationMs) {
 /**
  * type=total 累计总分榜；type=best 单场最佳榜
  * 返回前 50 名 + 我的名次（me 供前端高亮）
+ *
+ * 只统计「正式录入的学生」：JOIN students，这样 demo（演示账号）、
+ * admin（管理员）与历史上的测试账号都不会出现在竞赛榜上。
+ * 与 challenge.js 的总分榜口径保持一致。
  */
 function leaderboard(db, type, userId) {
   const isBest = type === 'best'
   const agg = isBest
-    ? 'MAX(score) AS score, COUNT(*) AS plays'
-    : 'SUM(score) AS score, COUNT(*) AS plays'
+    ? 'MAX(c.score) AS score, COUNT(*) AS plays'
+    : 'SUM(c.score) AS score, COUNT(*) AS plays'
   const rows = db.prepare(
     'SELECT u.id AS userId, u.nickname, u.username, ' + agg +
     ' FROM contests c JOIN users u ON u.id = c.user_id' +
+    ' JOIN students s ON s.student_no = u.username' +
     ' WHERE c.status = ? GROUP BY c.user_id' +
     ' ORDER BY score DESC, plays ASC' +
     ' LIMIT 50'
@@ -231,15 +236,17 @@ function leaderboard(db, type, userId) {
     if (me) {
       myRank = me.rank
     } else {
-      // 不在前 50：数出比我高的人数
+      // 不在前 50：数出比我高的人数（同样只数正式学生）
       const mine = db.prepare(
         'SELECT ' + (isBest ? 'MAX(score) AS s' : 'SUM(score) AS s') +
         ' FROM contests WHERE user_id = ? AND status = ?'
       ).get(userId, 'done')
       if (mine && mine.s != null) {
         const above = db.prepare(
-          'SELECT COUNT(*) AS n FROM (SELECT user_id, ' + (isBest ? 'MAX(score)' : 'SUM(score)') +
-          ' AS s FROM contests WHERE status = ? GROUP BY user_id HAVING s > ?)'
+          'SELECT COUNT(*) AS n FROM (SELECT c.user_id, ' + (isBest ? 'MAX(c.score)' : 'SUM(c.score)') +
+          ' AS s FROM contests c JOIN users u ON u.id = c.user_id' +
+          ' JOIN students s2 ON s2.student_no = u.username' +
+          ' WHERE c.status = ? GROUP BY c.user_id HAVING s > ?)'
         ).get('done', mine.s)
         myRank = (above && above.n != null) ? above.n + 1 : null
       }

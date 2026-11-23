@@ -409,6 +409,17 @@ async function handleApi(db, req, res, pathname, query) {
     return json(res, 200, challenge.challengeLeaderboard(db, viewer ? viewer.id : null, { limit, offset }))
   }
 
+  // 单节点成绩排行（节点详情页「本节点排行」按钮用；公开可看）
+  if (req.method === 'GET' && pathname === '/api/node/leaderboard') {
+    const qs = new URL(req.url, 'http://localhost').searchParams
+    const code = String(qs.get('code') || '')
+    const viewer = auth.getUserByToken(db, getToken(req))
+    const limit = Number(qs.get('limit')) || 50
+    const offset = Number(qs.get('offset')) || 0
+    const out = challenge.nodeLeaderboard(db, code, viewer ? viewer.id : null, { limit, offset })
+    return json(res, out.ok ? 200 : 400, out)
+  }
+
   // 以下接口需要登录（progress 除外：未登录返回 null，游客可浏览首页）
   const user = auth.getUserByToken(db, getToken(req))
 

@@ -834,6 +834,33 @@ function getProgress() {
     return http('challenge/leaderboard?limit=' + limit + '&offset=' + offset)
   }
 
+  /**
+   * 单节点成绩排行：某个节点的答题 best 排名（节点详情页「本节点排行」按钮用）
+   * 与总分榜同口径，只统计正式录入的学生（demo / admin 不进榜）。
+   * @param {string} code 节点 code
+   * @param {{limit?:number, offset?:number}} [opts]
+   */
+  function nodeLeaderboard(code, opts) {
+    const o = opts || {}
+    if (config.USE_MOCK) {
+      if (isGuest()) {
+        return Promise.resolve({ ok: true, code, list: [], total: 0, hasMore: false, myRank: null, myBest: null, guest: true })
+      }
+      return Promise.resolve().then(() => {
+        const p = mockProgress()
+        const q = p.quizScores && p.quizScores[code]
+        const best = q && q.best > 0 ? q.best : 0
+        const list = best > 0
+          ? [{ rank: 1, userId: 'me', name: p.nickname || '我', best, passed: !!q.passed, attempts: q.attempts || 0 }]
+          : []
+        return { ok: true, code, list, total: list.length, offset: 0, limit: 50, hasMore: false, myRank: list.length ? 1 : null, myBest: list.length ? best : null, myId: list.length ? 'me' : null }
+      })
+    }
+    const limit = Math.max(1, Math.min(200, Number(o.limit) || 50))
+    const offset = Math.max(0, Number(o.offset) || 0)
+    return http('node/leaderboard?code=' + encodeURIComponent(code) + '&limit=' + limit + '&offset=' + offset)
+  }
+
   /* ================= 题目工具 ================= */
 
   function stripAnswers(qs) {
@@ -910,6 +937,7 @@ function getProgress() {
     contestSubmit,
     contestLeaderboard,
     challengeLeaderboard,
+    nodeLeaderboard,
     clearContestRecords
   }
 })

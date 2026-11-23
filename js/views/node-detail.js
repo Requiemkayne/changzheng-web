@@ -175,10 +175,81 @@
       weatherHTML(node) +
       renderBlocks(node.detail.blocks) +
       '<div class="checkin-area">' + checkinHTML(node, st, requireRead) + '</div>' +
+      nodeRankHTML(node) +
       '</div>'
 
     rootEl.innerHTML = html
     bind(rootEl, node, st, config)
+  }
+
+  // 本节点成绩排行：默认收起，点按钮才拉数据（不打扰正常阅读流程）
+  function nodeRankHTML(node) {
+    return '<div class="card node-rank">' +
+      '<button type="button" class="btn btn-ghost node-rank-toggle" id="btn-node-rank">' +
+        UI.icon('medal') + ' 查看本节点排行' +
+      '</button>' +
+      '<div class="node-rank-body" id="node-rank-body" hidden></div>' +
+      '</div>'
+  }
+
+  // 排行徽章：前三名给金银铜，其余普通数字
+  function rankBadge(rank) {
+    if (rank === 1) return '<span class="lb-rank-badge rank-gold">' + rank + '</span>'
+    if (rank === 2) return '<span class="lb-rank-badge rank-silver">' + rank + '</span>'
+    if (rank === 3) return '<span class="lb-rank-badge rank-bronze">' + rank + '</span>'
+    return '<span class="lb-rank-badge">' + rank + '</span>'
+  }
+
+  // 把接口返回渲染成榜单行（与成绩页同一套 .lb-* 样式）
+  function rankRowsHTML(list, myId) {
+    return list.map(x => {
+      const mine = myId != null && x.userId === myId
+      return '<div class="lb-row' + (mine ? ' lb-me' : '') + '">' +
+        '<div class="lb-rank">' + rankBadge(x.rank) + '</div>' +
+        '<div class="lb-name">' + F.escapeHtml(x.name) + '</div>' +
+        '<div class="lb-score">' + x.best + '<span class="lb-score-unit">分</span></div>' +
+        '<div class="lb-completed">' + (x.attempts ? x.attempts + ' 次' : '') + '</div>' +
+        '</div>'
+    }).join('')
+  }
+
+  // 绑定「查看本节点排行」：首次点击拉数据并展开，再次点击收起
+  function bindNodeRank(rootEl, node) {
+    const btn = rootEl.querySelector('#btn-node-rank')
+    const body = rootEl.querySelector('#node-rank-body')
+    if (!btn || !body) return
+    let loaded = false
+    btn.addEventListener('click', () => {
+      if (!body.hidden) {
+        body.hidden = true
+        btn.innerHTML = UI.icon('medal') + ' 查看本节点排行'
+        return
+      }
+      body.hidden = false
+      btn.innerHTML = UI.icon('medal') + ' 收起本节点排行'
+      if (loaded) return
+      loaded = true
+      body.innerHTML = '<div class="lb-empty"><div class="lb-empty-sub">正在加载…</div></div>'
+      api.nodeLeaderboard(node.code).then(lb => {
+        const list = (lb && lb.list) || []
+        if (!list.length) {
+          body.innerHTML = '<div class="lb-empty">' +
+            '<div class="lb-empty-ic">' + UI.icon('medal') + '</div>' +
+            '<div class="lb-empty-sub">本节点还没有人留下成绩，第一个通关的就是你</div></div>'
+          return
+        }
+        const head = '<div class="lb-head">本节点排行' +
+          '<small>共 ' + (lb.total || list.length) + ' 人 · 按该节点最佳成绩</small></div>'
+        const mine = lb.myRank != null
+          ? '<div class="lb-myrank">我的名次 <b>' + lb.myRank + '</b> / ' + (lb.total || list.length) +
+            ' · 最佳 <b>' + lb.myBest + '</b> 分</div>'
+          : ''
+        body.innerHTML = head + '<div class="lb-list">' + rankRowsHTML(list, lb.myId) + '</div>' + mine
+      }).catch(() => {
+        loaded = false
+        body.innerHTML = '<div class="lb-empty"><div class="lb-empty-sub">排行加载失败，稍后再试</div></div>'
+      })
+    })
   }
 
   // 天气条：每个节点都有（数据在 js/mock/weather.js），无特效的节点也照常展示
@@ -230,6 +301,9 @@
 
     const backBtn = rootEl.querySelector('.back-link')
     if (backBtn) backBtn.addEventListener('click', goBack)
+
+    // 本节点排行按钮（任何时候都能点，不受打卡/答题状态限制）
+    bindNodeRank(rootEl, node)
 
     // 插图点击放大（fileID 素材交付后同逻辑换新标签页预览）
     rootEl.querySelectorAll('.block-image[data-src]').forEach(el => {

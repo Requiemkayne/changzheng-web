@@ -58,6 +58,28 @@ function req(method, p, body, token) {
   return reqRaw(BASE, method, p, body, token)
 }
 
+/**
+ * 把测试账号登记为「正式录入的学生」。
+ *
+ * 竞赛榜与总分榜现在都会 JOIN students，只统计学生库里的学号
+ * （demo / admin / 测试号不进榜）。测试账号必须先在 students 里
+ * 有对应行，才会出现在榜单断言里。
+ */
+function makeStudent(username, name) {
+  const { DatabaseSync } = require('node:sqlite')
+  const conn = new DatabaseSync(DB_FILE)
+  try {
+    const exists = conn.prepare('SELECT student_no FROM students WHERE student_no = ?').get(username)
+    if (!exists) {
+      const now = Date.now()
+      conn.prepare('INSERT INTO students (student_no, name, class_name, password, status, imported_at, updated_at) VALUES (?,?,?,?,?,?,?)')
+        .run(username, name || ('测试' + username), '24001', '111111', 'active', now, now)
+    }
+  } finally {
+    conn.close()
+  }
+}
+
 /* ---------- 多配置实例（RATE_LIMITS / CORS_ORIGINS / RATE_OFF 都是 server.js 模块级常量，
  * 只在 require 时读环境变量，所以必须清缓存重新加载才能换一套配置） ---------- */
 
@@ -289,6 +311,8 @@ async function main() {
     r = await req('GET', '/api/quiz?mode=final', undefined, r.body.token)
     ok('未全打卡 final → NOT_ALL_CHECKED_IN', r.body.error === 'NOT_ALL_CHECKED_IN')
     const t2 = (await req('POST', '/api/register', { username: '2026000006', password: 'final123' })).body.token
+    // 竞赛榜只统计正式录入的学生（JOIN students），把他登记进学生库才能出现在榜上
+    makeStudent('2026000006', '竞赛测试生')
     r = await req('GET', '/api/quiz?mode=final', undefined, t2)
     ok('未全打卡（新账号）→ NOT_ALL_CHECKED_IN', r.body.error === 'NOT_ALL_CHECKED_IN')
     for (const n of nodes) await req('POST', '/api/checkin', { code: n.code }, t2)

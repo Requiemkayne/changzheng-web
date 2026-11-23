@@ -69,4 +69,86 @@ function challengeLeaderboard(db, userId, opts) {
   }
 }
 
-module.exports = { challengeLeaderboard }
+/**
+ * 单节点排行 —— 某个节点的答题成绩榜（按该节点 quiz_scores[code].best 降序）
+ *
+ * 与总分榜同口径：只统计正式录入的学生（JOIN students），
+ * demo / admin / 测试账号一律不进榜。
+ * 节点详情页的「本节点排行」按钮用这个接口，随时可查。
+ *
+ * @param {object} db  主站数据库句柄
+ * @param {string} code 节点 code（必须在 published 节点里）
+ * @param {number|null} userId 当前登录用户（用于标出「我」）
+ * @param {{limit?:number, offset?:number}} [opts]
+ */
+function nodeLeaderboard(db, code, userId, opts) {
+  const o = opts || {}
+  const codes = getPublishedNodes().map(n => n.code)
+  if (codes.indexOf(code) < 0) {
+    return { ok: false, error: 'BAD_NODE', message: '节点不存在' }
+  }
+
+  const rows = db.prepare(
+    'SELECT u.id AS userId, u.nickname, u.username, p.quiz_scores FROM progress p' +
+    ' JOIN users u ON u.id = p.user_id' +
+    ' JOIN students s ON s.student_no = u.username'
+  ).all()
+
+  const entries = []
+  for (const r of rows) {
+    let scores = {}
+    try { scores = JSON.parse(r.quiz_scores || '{}') } catch (e) { scores = {} }
+    const q = scores[code]
+    const best = q && Number(q.best) > 0 ? Number(q.best) : 0
+    if (best > 0) {
+      entries.push({
+        userId: r.userId,
+        name: r.nickname || r.username,
+        best,
+        passed: !!(q && q.passed),
+        attempts: (q && Number(q.attempts)) || 0
+      })
+    }
+  }
+
+  // 分数高的在前；同分先看是否通关，再按 userId 稳定排序
+  entries.sort((a, b) => b.best - a.best || (b.passed ? 1 : 0) - (a.passed ? 1 : 0) || a.userId - b.userId)
+
+  const total = entries.length
+  const offset = Math.max(0, Number(o.offset) || 0)
+  const limit = Math.max(1, Math.min(200, Number(o.limit) || 50))
+  const slice = entries.slice(offset, offset + limit)
+  const list = slice.map((x, i) => ({
+    rank: offset + i + 1,
+    userId: x.userId,
+    name: x.name,
+    best: x.best,
+    passed: x.passed,
+    attempts: x.attempts
+  }))
+
+  let myRank = null
+  let myBest = null
+  if (userId != null) {
+    const idx = entries.findIndex(x => x.userId === userId)
+    if (idx >= 0) {
+      myRank = idx + 1
+      myBest = entries[idx].best
+    }
+  }
+
+  return {
+    ok: true,
+    code,
+    list,
+    total,
+    offset,
+    limit,
+    hasMore: offset + list.length < total,
+    myRank,
+    myBest,
+    myId: userId != null ? userId : null
+  }
+}
+
+module.exports = { challengeLeaderboard, nodeLeaderboard }
