@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>长征网站宣传板</title>
+<!-- 用项目自带的衬线子集，保证在任何机器上字型一致 -->
+<link rel="stylesheet" href="../fonts/noto-serif-sc.css">
 <style>
   /* 配色全部取自网站 css/style.css 的 :root 令牌 */
   :root {
@@ -17,10 +19,11 @@
     --card: #FFFDF7;
     --ink: #35291F;
     --muted: #6E6350;
+    --font-serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1200px; height: 3000px; }
+  html, body { width: 1200px; height: 3150px; }
   body {
     font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
     background: var(--red-deep);
@@ -30,7 +33,7 @@
   .banner {
     position: relative;
     width: 1200px;
-    height: 3000px;
+    height: 3150px;
     background:
       radial-gradient(circle at 50% 6%, var(--red-mid) 0%, var(--red) 22%, var(--red-dark) 55%, var(--red-deep) 82%, #2A0208 100%);
     overflow: hidden;
@@ -53,7 +56,10 @@
     background: #FFEFC8; box-shadow: 0 0 6px 2px rgba(232,200,106,.5);
   }
 
-  .wrap { position: relative; z-index: 3; padding: 0 86px; }
+  .wrap { position: relative; z-index: 3; padding: 0 86px; min-height: 3150px; }
+  /* .wrap 是 .footer 的定位祖先（footer 是它的子元素，bottom:0 相对它），
+     而 .wrap 自身高度由内容撑开 —— 九类分工把内容撑到 2787，页脚就会压在鸣谢上。
+     给它一个与画布一致的最小高度，页脚才落到最底下。 */
 
   /* ---------- 一、标题区 ---------- */
   .head { padding-top: 150px; text-align: center; }
@@ -272,42 +278,60 @@
     letter-spacing: .5px;
   }
 
-  /* ---------- 五、鸣谢（半透明小字） ---------- */
+  /* ---------- 五、鸣谢 ---------- */
+  /* 九类分工用「左列组名 + 右列名单」的两列网格对齐，
+     组名统一金色 900、名单统一米白 700，行高与字号一个尺度走到底 */
   .credits {
-    margin-top: 38px;
-    padding: 28px 26px 24px;
+    margin-top: 26px;
+    padding: 24px 26px 22px;
     border-top: 1px solid rgba(232,200,106,.22);
     border-bottom: 1px solid rgba(232,200,106,.22);
-    opacity: .72;
     text-align: center;
   }
   .credits .ct {
-    font-family: "Noto Serif SC", serif;
-    font-size: 23px; letter-spacing: 10px;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: 22px;
+    letter-spacing: 10px;
     color: var(--gold-light);
-    margin-bottom: 16px;
+    margin-bottom: 15px;
   }
-  .credits .row {
-    font-size: 17.5px; line-height: 2.05;
-    color: rgba(255,243,206,.94);
-    letter-spacing: .5px;
+  .credits .list {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    column-gap: 16px;
+    row-gap: 4px;
+    width: 1010px;
+    margin: 0 auto;
+    text-align: left;
   }
-
+  .credits .role {
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: 15px;
+    line-height: 1.72;
+    letter-spacing: 1.5px;
+    color: var(--gold-light);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .credits .names {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    font-size: 16.5px;
+    line-height: 1.72;
+    letter-spacing: .4px;
+    color: rgba(255,243,206,.92);
+    font-variant-numeric: tabular-nums;
+  }
   .credits .thanks {
-    margin-top: 16px;
-    font-family: "Noto Serif SC", "Songti SC", serif;
-    font-size: 19px;
-    line-height: 1.8;
+    margin-top: 15px;
+    font-family: var(--font-serif);
+    font-weight: 900;
+    font-size: 17px;
+    line-height: 1.7;
     color: var(--gold-light);
     letter-spacing: 1.5px;
-  }
-
-  .credits .row b {
-    display: inline-block;
-    min-width: 92px;
-    margin-right: 8px;
-    color: var(--gold-light);
-    font-weight: 400;
   }
 
   /* ---------- 六、页脚 ---------- */
@@ -405,14 +429,37 @@
 
     <div class="credits">
       <div class="ct">鸣 谢</div>
-      <div class="row"><b>绘画创作</b>25003 倪小雅、张天翊　·　25002 周乐臻　·　26001 凌筱彧、唐浩严　·　26008 陆宇飞、丁纬源</div>
-      <div class="row"><b>绘画组</b>25003 倪小雅、张天翊　·　25002 段雨涵、范婧安、叶欣莲　·　26002 赵依辰、杨竣元、周诗贻</div>
-      <div class="row"><b></b>陈睿琦、潘君怡、姜宝言、何云阶、赵蕴妍、刘子月、林子萱</div>
-      <div class="row"><b>网站开发</b>24003 李文杨、韩贻松、张芾源　·　26001 吴天骋</div>
+      <div class="list">
+        <div class="role">活动策划</div>
+        <div class="names">25001 魏楚禾</div>
+
+        <div class="role">技术总负责</div>
+        <div class="names">24003 李文杨</div>
+
+        <div class="role">活动设计</div>
+        <div class="names">25003 倪小雅</div>
+
+        <div class="role">技术支持</div>
+        <div class="names">24003 韩贻松、张芾源　·　26001 吴天骋</div>
+
+        <div class="role">视频剪辑</div>
+        <div class="names">25003 倪小雅、张天翊、沈熙媛</div>
+
+        <div class="role">视频配音</div>
+        <div class="names">24001 裴若涵</div>
+
+        <div class="role">绘画作品</div>
+        <div class="names">25003 倪小雅、张天翊　·　25002 段雨涵、范婧安、叶欣莲　·　26002 赵依辰、杨竣元、姜宝言、何云阶、林子萱</div>
+
+        <div class="role">文案设计</div>
+        <div class="names">25001 魏楚禾　·　25009 陈竞雄　·　26001 陆言、王品懿、薛天翊　·　26008 陆宇飞</div>
+
+        <div class="role">活动布置</div>
+        <div class="names">25003 倪小雅、张天翊　·　25002 周乐臻　·　26001 凌筱彧、唐浩严　·　26008 陆宇飞、丁纬源</div>
+      </div>
+
       <div class="thanks">感谢所有参与此项目的老师、同学和工作人员，感谢各位的付出</div>
     </div>
-
-  </div>
 
   <div class="footer">
     <div class="anniv">长征胜利 90 周年 · 1936 — 2026</div>
