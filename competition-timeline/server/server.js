@@ -29,6 +29,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const mailer = require('./mailer');
+const filter = require('./filter');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT || 8899);
@@ -759,6 +760,16 @@ const server = http.createServer(async (req, res) => {
     if (!text) return sendJson(res, 400, { ok: false, error: 'EMPTY', message: '留言内容不能为空' });
     if (text.length > MAX_TEXT) {
       return sendJson(res, 400, { ok: false, error: 'TOO_LONG', message: '留言最多 ' + MAX_TEXT + ' 字' });
+    }
+
+    // 敏感词过滤：昵称与正文都查。昵称允许重复，但都不许带脏话。
+    const nickCheck = filter.check(nickname, '昵称');
+    if (!nickCheck.ok) {
+      return sendJson(res, 400, { ok: false, error: 'BANNED_WORD', message: nickCheck.message });
+    }
+    const textCheck = filter.check(text, '留言');
+    if (!textCheck.ok) {
+      return sendJson(res, 400, { ok: false, error: 'BANNED_WORD', message: textCheck.message });
     }
     try {
       if (qCount.get().n >= MAX_TOTAL) {
