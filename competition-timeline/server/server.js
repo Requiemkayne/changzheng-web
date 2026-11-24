@@ -745,8 +745,11 @@ const server = http.createServer(async (req, res) => {
     // 昵称是用户自己在留言框里填的，可以空；只做长度与不可见字符清洗
     const nickname = cleanName(body.nickname).slice(0, MAX_NICK);
 
-    // 公开显示名 = 班级 + 学号；拿不到身份头（离线单文件 / 直连）才回退旧路径
-    const display = [className, studentNo].filter(Boolean).join(' ');
+    // 公开显示名 = 班级 + 昵称（用户自己起的那个）。
+    // 没填昵称就回退真名，再回退学号 —— 保证大众永远看到「班级 + 一个可读标识」。
+    // 学号与真名只留在 identity 三列里，只有管理后台看得到。
+    const shown = nickname || realName || studentNo;
+    const display = [className, shown].filter(Boolean).join(' ');
     const name = cleanName(display || headerName(req) || body.name);
     const text = cleanText(body.text);
 

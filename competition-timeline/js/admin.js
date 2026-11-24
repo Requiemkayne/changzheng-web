@@ -326,7 +326,11 @@
 
       var name = document.createElement('span');
       name.className = 'mod-name';
-      name.textContent = m.name || '匿名';
+      // 后台看的是「班级 学号」—— 公开列表上学生只露「班级 昵称」，
+      // 学号与真名是后台专属信息。
+      name.textContent = (m.className && m.studentNo)
+        ? (m.className + ' ' + m.studentNo)
+        : (m.name || '匿名');
 
       // 后台专属身份：姓名与用户自填昵称。公开列表只有「班级 学号」，
       // 这两项只在这里露出来，方便管理员认出是谁发的。
