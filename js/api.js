@@ -787,27 +787,46 @@ function getProgress() {
     return http('contest/submit', { contestId, answers, durationMs })
   }
 
-  /** 排行榜：total 累计总分 / best 单场最佳（mock 只有本机成绩） */
+  /* ================= 排行榜公共能力 ================= */
+
+  /**
+   * 排行榜是**公开接口**：后端对未登录也返回全站榜。
+   *
+   * 但 config.js 的游客模式会在「没有登录令牌」时把 USE_MOCK 置真，
+   * 于是榜单也跟着走本地数据 —— 线上未登录用户只能看到一片空榜。
+   * 所以这里单独判断「后端是否可达」：只要页面是 http(s) 打开的
+   * （不是 file:// 双击、也不是 GitHub Pages），就直连后端拿真榜；
+   * 请求失败（比如本地静态服务没起后端）再退回本地数据。
+   */
+  function canReachBackend() {
+    if (typeof location === 'undefined') return false
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return false
+    if (/\.github\.io$/.test(location.hostname)) return false
+    return true
+  }
+
+  /**
+   * 排行榜：total 累计总分 / best 单场最佳
+   *
+   * 后端可达时对所有人（含未登录）返回全站榜；纯静态环境才用本机成绩。
+   */
   function contestLeaderboard(type) {
-    if (config.USE_MOCK) {
-      // 游客的成绩不进排行榜：本机数据只用于自己看结果，
-      // 不参与排名统计，避免「打开排行榜发现自己是第一名」的误解。
-      if (isGuest()) {
-        return Promise.resolve({ ok: true, type: type === 'best' ? 'best' : 'total', list: [], myRank: null, guest: true })
-      }
+    const t = type === 'best' ? 'best' : 'total'
+    const localBoard = () => {
       const done = mockContests().filter(c => c.status === 'done')
-      const score = type === 'best'
+      const score = t === 'best'
         ? done.reduce((s, c) => Math.max(s, c.score), 0)
         : done.reduce((s, c) => s + c.score, 0)
       const p = mockProgress()
       const name = p.nickname || '我'
-      return Promise.resolve({
-        ok: true, type: type === 'best' ? 'best' : 'total',
+      return {
+        ok: true, type: t,
         list: done.length ? [{ rank: 1, name, score, plays: done.length }] : [],
         myRank: done.length ? 1 : null
-      })
+      }
     }
-    return http('contest/leaderboard?type=' + (type === 'best' ? 'best' : 'total'))
+    if (!canReachBackend()) return Promise.resolve(localBoard())
+    return http('contest/leaderboard?type=' + t).catch(() => localBoard())
   }
 
   /* ================= 答题挑战总分榜（11 节点 best 合计；mock 本机单用户） ================= */
@@ -818,32 +837,28 @@ function getProgress() {
    */
   function challengeLeaderboard(opts) {
     const o = opts || {}
-    if (config.USE_MOCK) {
-      // 游客成绩不计入总分榜（与竞赛榜一致）
-      if (isGuest()) {
-        return Promise.resolve({ ok: true, list: [], total: 0, hasMore: false, myRank: null, guest: true })
-      }
-      return getConfig().then(cfg => {
-        return getNodes().then(nodes => {
-          const p = mockProgress()
-          let total = 0
-          let completed = 0
-          nodes.forEach(n => {
-            const q = p.quizScores && p.quizScores[n.code]
-            if (q && q.best > 0) total += q.best
-            if (q && q.passed) completed++
-          })
-          const name = p.nickname || '我'
-          const list = (total > 0 || completed > 0)
-            ? [{ rank: 1, userId: 'me', name, total, completed }]
-            : []
-          return { ok: true, list, total: list.length, offset: 0, limit: 50, hasMore: false, myRank: list.length ? 1 : null, myId: list.length ? 'me' : null }
-        })
-      })
-    }
     const limit = Math.max(1, Math.min(200, Number(o.limit) || 50))
     const offset = Math.max(0, Number(o.offset) || 0)
-    return http('challenge/leaderboard?limit=' + limit + '&offset=' + offset)
+
+    // 纯静态环境：用本机成绩拼一个「单人榜」
+    const localBoard = () => getConfig().then(cfg => getNodes()).then(nodes => {
+      const p = mockProgress()
+      let total = 0
+      let completed = 0
+      nodes.forEach(n => {
+        const q = p.quizScores && p.quizScores[n.code]
+        if (q && q.best > 0) total += q.best
+        if (q && q.passed) completed++
+      })
+      const name = p.nickname || '我'
+      const list = (total > 0 || completed > 0)
+        ? [{ rank: 1, userId: 'me', name, total, completed }]
+        : []
+      return { ok: true, list, total: list.length, offset: 0, limit: 50, hasMore: false, myRank: list.length ? 1 : null, myId: list.length ? 'me' : null }
+    })
+
+    if (!canReachBackend()) return localBoard()
+    return http('challenge/leaderboard?limit=' + limit + '&offset=' + offset).catch(() => localBoard())
   }
 
   /**
@@ -854,23 +869,22 @@ function getProgress() {
    */
   function nodeLeaderboard(code, opts) {
     const o = opts || {}
-    if (config.USE_MOCK) {
-      if (isGuest()) {
-        return Promise.resolve({ ok: true, code, list: [], total: 0, hasMore: false, myRank: null, myBest: null, guest: true })
-      }
-      return Promise.resolve().then(() => {
-        const p = mockProgress()
-        const q = p.quizScores && p.quizScores[code]
-        const best = q && q.best > 0 ? q.best : 0
-        const list = best > 0
-          ? [{ rank: 1, userId: 'me', name: p.nickname || '我', best, passed: !!q.passed, attempts: q.attempts || 0 }]
-          : []
-        return { ok: true, code, list, total: list.length, offset: 0, limit: 50, hasMore: false, myRank: list.length ? 1 : null, myBest: list.length ? best : null, myId: list.length ? 'me' : null }
-      })
-    }
     const limit = Math.max(1, Math.min(200, Number(o.limit) || 50))
     const offset = Math.max(0, Number(o.offset) || 0)
+
+    const localBoard = () => Promise.resolve().then(() => {
+      const p = mockProgress()
+      const q = p.quizScores && p.quizScores[code]
+      const best = q && q.best > 0 ? q.best : 0
+      const list = best > 0
+        ? [{ rank: 1, userId: 'me', name: p.nickname || '我', best, passed: !!q.passed, attempts: q.attempts || 0 }]
+        : []
+      return { ok: true, code, list, total: list.length, offset: 0, limit: 50, hasMore: false, myRank: list.length ? 1 : null, myBest: list.length ? best : null, myId: list.length ? 'me' : null }
+    })
+
+    if (!canReachBackend()) return localBoard()
     return http('node/leaderboard?code=' + encodeURIComponent(code) + '&limit=' + limit + '&offset=' + offset)
+      .catch(() => localBoard())
   }
 
   /* ================= 题目工具 ================= */

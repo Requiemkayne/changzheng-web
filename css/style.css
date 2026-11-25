@@ -1134,6 +1134,267 @@ a { color: var(--red-mid); text-decoration: none; }
   background:
     radial-gradient(300px 200px at 50% 0%, rgba(201, 162, 39, 0.08), transparent);
 }
+
+/* ---------- 结业证书（强化版） ---------- */
+/*
+ * 三层撑存在感：
+ *   质感 —— 双框 + 四角花饰 + 纸纹 + 烫金标题 + 骑缝印章
+ *   分级 —— 优秀 / 良好 / 合格 三种绶带色，同一张证书也有差别
+ *   仪式 —— 光带扫过 + 标题姓名逐层浮现 + 印章最后落下
+ */
+.certificate {
+  position: relative;
+  overflow: hidden;
+  padding: 0 !important;
+  background:
+    radial-gradient(120% 90% at 50% 12%, #FFFEF8 0%, #FBF3DC 52%, #F1E3BF 100%) !important;
+  border: 2px solid var(--gold) !important;
+  box-shadow:
+    0 2px 0 rgba(201, 162, 39, 0.5),
+    0 10px 34px rgba(110, 9, 24, 0.18),
+    inset 0 0 60px rgba(201, 162, 39, 0.1) !important;
+}
+/* 四角花饰 */
+.cert-corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-top: 2.5px solid var(--gold);
+  border-left: 2.5px solid var(--gold);
+  z-index: 2;
+  pointer-events: none;
+}
+.cert-corner::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  top: 8px;
+  left: 8px;
+}
+.cert-corner-tl { top: 6px; left: 6px; }
+.cert-corner-tr { top: 6px; right: 6px; transform: scaleX(-1); }
+.cert-corner-bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
+.cert-corner-br { bottom: 6px; right: 6px; transform: scale(-1, -1); }
+
+/* 分级绶带：右上角斜挂 */
+.cert-ribbon {
+  position: absolute;
+  top: 16px;
+  right: -40px;
+  width: 140px;
+  padding: 4px 0;
+  transform: rotate(45deg);
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  text-indent: 4px;
+  color: #FFF6DC;
+  z-index: 3;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.cert-grade-excellent .cert-ribbon { background: linear-gradient(135deg, #C42A40, #8E1024); }
+.cert-grade-good .cert-ribbon { background: linear-gradient(135deg, #C9A227, #8A6D1F); }
+.cert-grade-pass .cert-ribbon { background: linear-gradient(135deg, #7C8A96, #4E5B66); }
+
+/* 内层：虚线框 + 纸张纹理 */
+.certificate .cert-inner {
+  border: 1px dashed rgba(201, 162, 39, 0.7);
+  margin: 10px;
+  border-radius: 4px;
+  padding: 26px 22px 30px;
+  position: relative;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(201, 162, 39, 0.035) 0 1px, transparent 1px 4px);
+}
+
+/* 星徽 */
+.cert-emblem {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  font-size: 30px;
+  filter: drop-shadow(0 2px 4px rgba(74, 5, 16, 0.22));
+  animation: certRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.cert-emblem svg { width: 34px; height: 34px; }
+
+/* 主标题：烫金渐变字 */
+.cert-title {
+  font-family: var(--font-title);
+  font-size: 27px;
+  font-weight: 900;
+  letter-spacing: 13px;
+  text-indent: 13px;
+  margin: 2px 0 0;
+  background: linear-gradient(96deg, #A8821E 0%, #F2DA92 42%, #C9A227 62%, #8A6D1F 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: certRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+}
+.cert-sub {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 9px;
+  letter-spacing: 3.2px;
+  text-indent: 3.2px;
+  color: rgba(138, 109, 31, 0.72);
+  margin-top: 5px;
+  animation: certRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.cert-line {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 14px 34px 16px;
+  animation: certLine 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+.cert-lead {
+  font-family: var(--font-title);
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--gold-deep);
+  margin: 10px 0 0;
+  line-height: 1.9;
+  animation: certRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+.cert-name {
+  font-family: var(--font-title);
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 10px;
+  text-indent: 10px;
+  color: var(--red-dark);
+  margin: 8px 0 4px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid rgba(201, 162, 39, 0.55);
+  display: inline-block;
+  min-width: 46%;
+  animation: certRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+.cert-score-row {
+  margin-top: 14px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  animation: certRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both;
+}
+.cert-score-label {
+  font-family: var(--font-title);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--gold-deep);
+}
+.cert-score-num {
+  font-family: var(--font-title);
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--red-dark);
+  font-variant-numeric: tabular-nums;
+}
+.cert-score-unit {
+  font-family: var(--font-title);
+  font-size: 12px;
+  color: var(--gold-deep);
+}
+.cert-foot {
+  margin-top: 20px;
+  text-align: left;
+  padding-left: 8px;
+  /* 右侧给骑缝印章让位（印章 76px + 距边 26px，再留 30px 间隙） */
+  padding-right: 140px;
+  font-family: var(--font-title);
+  font-size: 11px;
+  color: rgba(53, 41, 31, 0.62);
+  letter-spacing: 1px;
+  line-height: 1.9;
+  animation: certRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+.cert-foot > span { display: block; white-space: nowrap; }
+.cert-no { font-size: 10px; opacity: 0.72; }
+
+/* 骑缝印章：圆形双圈 + 星 + 长征 */
+.cert-seal {
+  position: absolute;
+  right: 26px;
+  bottom: 22px;
+  width: 76px;
+  height: 76px;
+  border: 3px solid rgba(168, 24, 44, 0.86);
+  border-radius: 50%;
+  color: rgba(168, 24, 44, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-title);
+  transform: rotate(-10deg);
+  opacity: 0.88;
+}
+.cert-seal::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1.2px solid rgba(168, 24, 44, 0.6);
+  border-radius: 50%;
+}
+.cert-seal-star { font-size: 11px; line-height: 1; margin-bottom: 1px; }
+.cert-seal-text {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-indent: 2px;
+}
+
+/* 光带扫过（一次性） */
+.cert-sweep {
+  position: absolute;
+  top: -60%;
+  left: -40%;
+  width: 42%;
+  height: 220%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.62), transparent);
+  transform: rotate(16deg);
+  animation: certSweep 1.15s cubic-bezier(0.3, 0, 0.2, 1) 0.35s both;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes certSweep {
+  0% { left: -45%; opacity: 0; }
+  18% { opacity: 1; }
+  100% { left: 118%; opacity: 0; }
+}
+@keyframes certRise {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes certLine {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cert-emblem, .cert-title, .cert-sub, .cert-line, .cert-lead,
+  .cert-name, .cert-score-row, .cert-foot, .cert-seal-in { animation: none !important; }
+  .cert-sweep { display: none; }
+}
+
+/* 证书底部按钮组 */
+.diploma-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.diploma-actions .btn { flex: 1; }
+.diploma-panel .diploma-close { margin-top: 0; width: auto; }
 .cert-star { font-size: 32px; color: var(--gold); filter: drop-shadow(0 1px 2px rgba(74, 5, 16, 0.35)); }
 .cert-title {
   font-family: var(--font-title);

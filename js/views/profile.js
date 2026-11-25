@@ -466,29 +466,74 @@
     // 毕业证书入口
     const certEntry = rootEl.querySelector('#cert-entry')
     // 毕业不再单独考试：直接按 11 个节点的答题平均分判定
+    /**
+     * 结业证书弹层。
+     *
+     * 三个层级撑起「存在感」：
+     *   1. 质感 —— 双层烫金边、四角花饰、纸纹、金属渐变标题、骑缝印章
+     *   2. 分级 —— 按平均分给「优秀 / 良好 / 合格」绶带与配色，同一张证书也有差别
+     *   3. 仪式 —— 打开时光带扫过、标题与姓名逐层浮现、印章最后落下
+     */
+    function diplomaGrade(score) {
+      const s = Number(score) || 0
+      if (s >= 90) return { key: 'excellent', text: '优秀', note: '成绩优异，足为表率' }
+      if (s >= 80) return { key: 'good', text: '良好', note: '学习扎实，步履坚定' }
+      return { key: 'pass', text: '合格', note: '走完全程，已达毕业线' }
+    }
+
     function showDiploma(r) {
       const g = states.graduation || { avgScore: 0, passScore: 70 }
       const score = (r && r.avgScore) || g.avgScore
       const name = user ? (user.nickname || user.username) : (progress.nickname || '长征战士')
+      const grade = diplomaGrade(score)
+      const d = new Date()
+      const dateText = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'
+      // 证书编号：学号后 4 位 + 年月，稳定可查
+      const tail = String((user && user.username) || '').slice(-4) || '0000'
+      const certNo = 'CZ-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + '-' + tail
+
       const mask = document.createElement('div')
       mask.className = 'sheet-mask'
       mask.innerHTML =
         '<div class="sheet-panel diploma-panel" role="dialog" aria-modal="true" aria-label="结业证书">' +
           '<div class="sheet-head">' +
-            '<h2 class="sheet-title">恭喜毕业</h2>' +
+            '<h2 class="sheet-title">毕业证书</h2>' +
             '<button type="button" class="sheet-close" aria-label="关闭">' + UI.icon('xmark') + '</button>' +
           '</div>' +
-          '<div class="certificate card">' +
+          '<div class="certificate cert-grade-' + grade.key + '" id="diploma-sheet">' +
+            '<span class="cert-corner cert-corner-tl" aria-hidden="true"></span>' +
+            '<span class="cert-corner cert-corner-tr" aria-hidden="true"></span>' +
+            '<span class="cert-corner cert-corner-bl" aria-hidden="true"></span>' +
+            '<span class="cert-corner cert-corner-br" aria-hidden="true"></span>' +
+            '<div class="cert-ribbon">' + grade.text + '</div>' +
             '<div class="cert-inner">' +
-              '<div class="cert-star">' + UI.icon('star') + '</div>' +
-              '<h2 class="cert-title">结业证书</h2>' +
+              '<div class="cert-emblem" aria-hidden="true">' + UI.icon('star') + '</div>' +
+              '<h2 class="cert-title">结 业 证 书</h2>' +
+              '<div class="cert-sub">CERTIFICATE OF COMPLETION</div>' +
               '<div class="cert-line" aria-hidden="true"></div>' +
-              '<div class="cert-text">' + F.escapeHtml(name) + '</div>' +
-              '<div class="cert-text cert-text-tight">11 个节点全部完成 · 平均 ' + score + ' 分</div>' +
-              '<div class="cert-seal cert-seal-in">长征</div>' +
+              '<p class="cert-lead">兹有</p>' +
+              '<div class="cert-name" id="cert-name">' + F.escapeHtml(name) + '</div>' +
+              '<p class="cert-lead">同学，已走完「长征 · 重走长征路」全部 11 个节点，' + F.escapeHtml(grade.note) + '，准予结业。</p>' +
+              '<div class="cert-score-row">' +
+                '<span class="cert-score-label">节点答题平均</span>' +
+                '<span class="cert-score-num">' + score + '</span>' +
+                '<span class="cert-score-unit">分</span>' +
+              '</div>' +
+              '<div class="cert-foot">' +
+                '<span class="cert-date">' + dateText + '</span>' +
+                '<span class="cert-no">证书编号 ' + certNo + '</span>' +
+              '</div>' +
+              '<div class="cert-seal cert-seal-in" aria-hidden="true">' +
+                '<span class="cert-seal-star">★</span>' +
+                '<span class="cert-seal-text">长征</span>' +
+              '</div>' +
             '</div>' +
+            '<span class="cert-sweep" aria-hidden="true"></span>' +
           '</div>' +
-          '<button type="button" class="btn btn-primary diploma-close">收下证书</button>' +
+          '<div class="diploma-actions">' +
+            '<button type="button" class="btn btn-primary diploma-close">收下证书</button>' +
+            '<button type="button" class="btn btn-ghost diploma-save">保存为图片</button>' +
+          '</div>' +
         '</div>'
       document.body.appendChild(mask)
       function close() {
@@ -500,6 +545,26 @@
       mask.querySelector('.sheet-close').addEventListener('click', close)
       mask.querySelector('.diploma-close').addEventListener('click', close)
       document.addEventListener('keydown', onKey)
+
+      // 保存为图片：Canvas 手绘一份同版式的证书（不引截图库，也不依赖 foreignObject
+      // 那套容易丢 CSS 变量的方案）。字体沿用页面已加载的衬线，画出来与网页接近。
+      const saveBtn = mask.querySelector('.diploma-save')
+      if (saveBtn) {
+        saveBtn.addEventListener('click', () => {
+          saveBtn.disabled = true
+          const label = saveBtn.textContent
+          saveBtn.textContent = '生成中…'
+          try {
+            exportDiplomaPng({ name, score, grade, dateText, certNo }, '长征结业证书-' + name + '.png')
+              .then(() => { saveBtn.textContent = label; saveBtn.disabled = false; UI.toast('已保存到下载目录') })
+              .catch(() => { saveBtn.textContent = label; saveBtn.disabled = false; UI.toast('保存失败，可长按证书截图') })
+          } catch (e) {
+            saveBtn.textContent = label
+            saveBtn.disabled = false
+            UI.toast('保存失败，可长按证书截图')
+          }
+        })
+      }
     }
 
     const goCert = () => {
@@ -556,6 +621,230 @@
       const goNode = () => { location.hash = '#/node/' + row.dataset.code }
       row.addEventListener('click', goNode)
       onActivate(row, goNode)
+    })
+  }
+
+  /* ---------------- 结业证书导出 ---------------- */
+  /*
+   * 用 Canvas 重画一份同版式的证书，而不是把 DOM 塞进 SVG foreignObject ——
+   * 后者拿不到 CSS 变量（var(--gold) 之类会全变黑），还得手工内联一堆样式。
+   * Canvas 里一切可控：纸纹、双框、四角花饰、烫金字、骑缝印章都自己画。
+   */
+
+  /** 逐字绘制以模拟 letter-spacing（Canvas 的 letterSpacing 兼容性不稳） */
+  function drawSpaced(ctx, text, cx, y, spacing) {
+    const chars = Array.from(String(text))
+    const widths = chars.map(c => ctx.measureText(c).width)
+    const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1)
+    let x = cx - total / 2
+    chars.forEach((c, i) => {
+      ctx.fillText(c, x, y)
+      x += widths[i] + spacing
+    })
+  }
+
+  function exportDiplomaPng(info, filename) {
+    return new Promise((resolve, reject) => {
+      const W = 900
+      const H = 1220
+      const cv = document.createElement('canvas')
+      cv.width = W * 2
+      cv.height = H * 2
+      const ctx = cv.getContext('2d')
+      ctx.scale(2, 2)
+
+      const SERIF = '"Noto Serif SC", "Songti SC", "SimSun", serif'
+      const GOLD = '#C9A227'
+      const GOLD_DEEP = '#8A6D1F'
+      const RED_DARK = '#6E0918'
+
+      // ---- 纸底：米黄径向渐变 ----
+      const bg = ctx.createRadialGradient(W / 2, H * 0.32, 80, W / 2, H / 2, H * 0.78)
+      bg.addColorStop(0, '#FFFDF6')
+      bg.addColorStop(0.55, '#FBF3DC')
+      bg.addColorStop(1, '#F3E6C4')
+      ctx.fillStyle = bg
+      ctx.fillRect(0, 0, W, H)
+
+      // ---- 双层金框 ----
+      ctx.strokeStyle = GOLD
+      ctx.lineWidth = 6
+      ctx.strokeRect(24, 24, W - 48, H - 48)
+      ctx.strokeStyle = 'rgba(201,162,39,.55)'
+      ctx.lineWidth = 1.5
+      ctx.setLineDash([7, 6])
+      ctx.strokeRect(42, 42, W - 84, H - 84)
+      ctx.setLineDash([])
+
+      // ---- 四角花饰 ----
+      function corner(x, y, dx, dy) {
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.scale(dx, dy)
+        ctx.strokeStyle = GOLD
+        ctx.lineWidth = 2.5
+        ctx.beginPath()
+        ctx.moveTo(0, 26); ctx.lineTo(0, 0); ctx.lineTo(26, 0)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(12, 12, 3.2, 0, Math.PI * 2)
+        ctx.fillStyle = GOLD
+        ctx.fill()
+        ctx.restore()
+      }
+      corner(30, 30, 1, 1)
+      corner(W - 30, 30, -1, 1)
+      corner(30, H - 30, 1, -1)
+      corner(W - 30, H - 30, -1, -1)
+
+      // ---- 星徽 ----
+      ctx.save()
+      ctx.translate(W / 2, 132)
+      ctx.fillStyle = GOLD
+      ctx.beginPath()
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 26 : 11
+        const a = -Math.PI / 2 + i * Math.PI / 5
+        const x = Math.cos(a) * r
+        const y = Math.sin(a) * r
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y)
+      }
+      ctx.closePath()
+      ctx.fill()
+      ctx.restore()
+
+      // ---- 主标题（烫金渐变 + 字距） ----
+      const titleGrad = ctx.createLinearGradient(W / 2 - 180, 0, W / 2 + 180, 0)
+      titleGrad.addColorStop(0, '#A8821E')
+      titleGrad.addColorStop(0.42, '#F2DA92')
+      titleGrad.addColorStop(0.6, '#C9A227')
+      titleGrad.addColorStop(1, '#8A6D1F')
+      ctx.font = '900 54px ' + SERIF
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = titleGrad
+      drawSpaced(ctx, '结业证书', W / 2, 214, 18)
+
+      // ---- 英文副标题 ----
+      ctx.font = '400 12px Georgia, "Times New Roman", serif'
+      ctx.fillStyle = 'rgba(138,109,31,.72)'
+      ctx.textAlign = 'center'
+      drawSpaced(ctx, 'CERTIFICATE OF COMPLETION', W / 2, 252, 3.2)
+
+      // ---- 金线 ----
+      const line = ctx.createLinearGradient(140, 0, W - 140, 0)
+      line.addColorStop(0, 'rgba(201,162,39,0)')
+      line.addColorStop(0.5, GOLD)
+      line.addColorStop(1, 'rgba(201,162,39,0)')
+      ctx.strokeStyle = line
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.moveTo(140, 286)
+      ctx.lineTo(W - 140, 286)
+      ctx.stroke()
+
+      // ---- 正文：兹有 + 姓名 + 说明 ----
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = '400 19px ' + SERIF
+      ctx.fillStyle = GOLD_DEEP
+      drawSpaced(ctx, '兹　有', W / 2, 356, 4)
+
+      ctx.font = '900 46px ' + SERIF
+      ctx.fillStyle = RED_DARK
+      drawSpaced(ctx, info.name, W / 2, 432, 10)
+
+      // 姓名下的金线
+      ctx.strokeStyle = 'rgba(201,162,39,.55)'
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      ctx.moveTo(W / 2 - 130, 470)
+      ctx.lineTo(W / 2 + 130, 470)
+      ctx.stroke()
+
+      ctx.font = '400 17px ' + SERIF
+      ctx.fillStyle = 'rgba(53,41,31,.82)'
+      const body1 = '同学，已走完「长征 · 重走长征路」全部 11 个节点，'
+      const body2 = info.grade.note + '，准予结业。'
+      ctx.fillText(body1, W / 2, 520)
+      ctx.fillText(body2, W / 2, 552)
+
+      // ---- 分数 ----
+      ctx.font = '400 14px ' + SERIF
+      ctx.fillStyle = GOLD_DEEP
+      drawSpaced(ctx, '节点答题平均', W / 2, 618, 2)
+      ctx.font = '900 54px ' + SERIF
+      ctx.fillStyle = RED_DARK
+      ctx.fillText(String(info.score), W / 2, 672)
+      ctx.font = '400 15px ' + SERIF
+      ctx.fillStyle = GOLD_DEEP
+      ctx.fillText('分', W / 2, 706)
+
+      // ---- 等级绶带（右上角斜挂） ----
+      const gradeColor = info.grade.key === 'excellent' ? '#A8182C'
+        : info.grade.key === 'good' ? '#8A6D1F' : '#5A6B7A'
+      ctx.save()
+      ctx.translate(W - 132, 118)
+      ctx.rotate(Math.PI / 4)
+      ctx.fillStyle = gradeColor
+      ctx.fillRect(-64, -17, 128, 34)
+      ctx.font = '900 17px ' + SERIF
+      ctx.fillStyle = '#FFF6DC'
+      ctx.textAlign = 'center'
+      ctx.fillText(info.grade.text, 0, 1)
+      ctx.restore()
+
+      // ---- 落款：日期 + 编号 ----
+      ctx.textAlign = 'left'
+      ctx.font = '400 15px ' + SERIF
+      ctx.fillStyle = 'rgba(53,41,31,.78)'
+      ctx.fillText(info.dateText, 96, 1010)
+      ctx.font = '400 12px ' + SERIF
+      ctx.fillStyle = 'rgba(53,41,31,.55)'
+      ctx.fillText('证书编号 ' + info.certNo, 96, 1040)
+
+      // ---- 骑缝印章 ----
+      ctx.save()
+      ctx.translate(W - 176, 1000)
+      ctx.rotate(-0.16)
+      ctx.strokeStyle = 'rgba(168,24,44,.86)'
+      ctx.lineWidth = 3.5
+      ctx.beginPath()
+      ctx.arc(0, 0, 52, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.lineWidth = 1.2
+      ctx.beginPath()
+      ctx.arc(0, 0, 44, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.fillStyle = 'rgba(168,24,44,.9)'
+      ctx.beginPath()
+      ctx.arc(0, -16, 4, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.font = '900 24px ' + SERIF
+      ctx.textAlign = 'center'
+      ctx.fillStyle = 'rgba(168,24,44,.92)'
+      ctx.fillText('长征', 0, 20)
+      ctx.restore()
+
+      // ---- 页脚小字 ----
+      ctx.textAlign = 'center'
+      ctx.font = '400 11px ' + SERIF
+      ctx.fillStyle = 'rgba(53,41,31,.42)'
+      drawSpaced(ctx, '长征 · 重走长征路　纪念红军长征胜利 90 周年', W / 2, 1122, 1.4)
+
+      // ---- 导出 ----
+      cv.toBlob(blob => {
+        if (!blob) return reject(new Error('toBlob failed'))
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = filename
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        setTimeout(() => URL.revokeObjectURL(url), 1200)
+        resolve()
+      }, 'image/png')
     })
   }
 })(typeof self !== 'undefined' ? self : this)

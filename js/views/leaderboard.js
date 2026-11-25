@@ -60,20 +60,19 @@
         '</div>'
     })
 
+    // 榜单对所有人公开：未登录也能看（线上走公开接口）。
+    // 空态只说明「榜上暂时没人」，不再拿「游客不计入」当借口 ——
+    // 那会把「还没人参赛」和「你没登录」混为一谈。
     const empty = r.list.length
       ? ''
-      : (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
-          ? '<div class="lb-empty">' +
-              '<div class="lb-empty-ic">' + UI.icon('medal') + '</div>' +
-              '<div>游客成绩不计入排行榜</div>' +
-              '<div class="lb-empty-sub">你现在的答题与竞赛成绩只保存在这台设备，不参与排名。登录后成绩上云，才能上榜。</div>' +
-              '<a class="btn btn-primary lb-empty-login" href="#/login">去登录上榜</a>' +
-            '</div>'
-          : '<div class="lb-empty">' +
-              '<div class="lb-empty-ic">' + UI.icon('medal') + '</div>' +
-              '<div>榜单虚位以待</div>' +
-              '<div class="lb-empty-sub">毕业解锁竞赛后，来抢占榜首</div>' +
-            '</div>')
+      : '<div class="lb-empty">' +
+          '<div class="lb-empty-ic">' + UI.icon('medal') + '</div>' +
+          '<div>榜单虚位以待</div>' +
+          '<div class="lb-empty-sub">还没有人上场。完成毕业解锁竞赛后，来抢占榜首</div>' +
+          (root.CZ_API && root.CZ_API.isGuest && root.CZ_API.isGuest()
+            ? '<a class="btn btn-primary lb-empty-login" href="#/login">登录后成绩可上榜</a>'
+            : '') +
+        '</div>'
 
     const myRank = r.myRank
       ? '<div class="lb-myrank">我的排名：第 <b>' + r.myRank + '</b> 名</div>'
