@@ -9,6 +9,67 @@
   <title>长征 · 重走长征路</title>
   <link rel="stylesheet" href="fonts/noto-serif-sc.css">
   <link rel="stylesheet" href="css/style.css">
+  <!--
+    IP 入口自动升级到域名（仅在域名真的可用时执行）
+
+    背景：纸质宣传板上的二维码印的是 http://<内网IP>:8088/，扫码后地址栏会显示 IP。
+    二维码已经印出去不能改，所以在这里兜一层：先让 IP 页面正常打开（保证二维码永远可用），
+    再用 <img> 探测域名是否可达 —— 可达才 location.replace 过去，把地址栏换成域名；
+    不可达（超时/报错）就安静留在 IP 页面。
+
+    几条硬约束：
+      · 只处理「IPv4 地址访问」，域名/回环地址一律不动
+      · 一次会话只试一次；失败后同一会话内不再重试，避免每次导航都等 2 秒
+      · 全程 try/catch —— 这段脚本绝不能影响页面本身
+      · ?raw=1 强制留在 IP；?forcejump=1 跳过地址判断（仅本地联调用）
+  -->
+  <script>
+  (function () {
+    try {
+      var qs = location.search || ''
+      if (qs.indexOf('raw=1') >= 0) return
+
+      var host = location.hostname
+      var isIpv4 = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)
+      var forced = qs.indexOf('forcejump=1') >= 0
+      if (!isIpv4 && !forced) return
+      if (isIpv4 && /^(?:127\.|0\.|169\.254\.)/.test(host) && !forced) return
+
+      var ss = window.sessionStorage
+      if (!forced) {
+        if (ss.getItem('cz-stay-on-ip') === '1') return
+        if (ss.getItem('cz-tried-jump') === '1') return
+        ss.setItem('cz-tried-jump', '1')
+      }
+
+      var DOMAIN = 'https://cz.shems.edu.cn'
+      var done = false
+      var probe = new Image()
+
+      function stayOnIp() {
+        if (done) return
+        done = true
+        try { ss.setItem('cz-stay-on-ip', '1') } catch (e) {}
+      }
+
+      var timer = setTimeout(stayOnIp, 2000)
+
+      probe.onload = function () {
+        if (done) return
+        done = true
+        clearTimeout(timer)
+        // replace 而非 assign：不留历史记录，学生按返回不会弹回 IP
+        location.replace(DOMAIN + location.pathname + qs + location.hash)
+      }
+      probe.onerror = function () {
+        clearTimeout(timer)
+        stayOnIp()
+      }
+      // 带上时间戳，避免被缓存成「加载成功」的假象
+      probe.src = DOMAIN + '/favicon.svg?probe=' + Date.now()
+    } catch (e) { /* 任何异常都保持原样，不打扰访问 */ }
+  })()
+  </script>
 </head>
 <body>
   <div id="app"></div>
