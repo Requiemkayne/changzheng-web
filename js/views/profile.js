@@ -276,53 +276,8 @@
 
   /* ---------- 特别鸣谢名单 ---------- */
 
-  // 绘制作者从节点插图的署名 caption（「瑞金出发 · 学生绘画（25003 倪小雅）」）里取：
-  // 署名只有 caption 这一处数据源，换图只改署名，页面名单不会和插图对不上。
-  // 同一学生可能参与多幅，按班级聚合去重后一个班排一行，避免铺成长名单。
-  function drawingAuthors(nodes) {
-    const byClass = {}
-    const classes = []
-    nodes.forEach(node => {
-      const blocks = (node.detail && node.detail.blocks) || []
-      blocks.forEach(b => {
-        if (b.type !== 'image' || !b.caption) return
-        const m = /学生绘画[（(]\s*(\d{4,6})\s*([^）)]*)[）)]/.exec(String(b.caption))
-        if (!m) return
-        const cls = m[1]
-        if (!byClass[cls]) {
-          byClass[cls] = []
-          classes.push(cls)
-        }
-        m[2].split(/[、,，\s]+/).forEach(name => {
-          if (name && byClass[cls].indexOf(name) < 0) byClass[cls].push(name)
-        })
-      })
-    })
-    return classes.sort().map(cls => ({ classNo: cls, names: byClass[cls] }))
-  }
-
-  // 把手工补登名单并进按班级的结果（同班合并、按名去重），并按 hide 名单过滤掉不列进鸣谢的学生
-  function mergeCredits(groups, extra, hide) {
-    const hidden = hide || []
-    const byClass = {}
-    const classes = []
-    const push = (cls, names) => {
-      if (!byClass[cls]) {
-        byClass[cls] = []
-        classes.push(cls)
-      }
-      names.forEach(n => {
-        if (!n || hidden.indexOf(n) >= 0 || byClass[cls].indexOf(n) >= 0) return
-        byClass[cls].push(n)
-      })
-    }
-    groups.forEach(g => push(g.classNo, g.names))
-    ;(extra || []).forEach(g => push(g.classNo, g.names || []))
-    return classes.sort().map(cls => ({ classNo: cls, names: byClass[cls] }))
-  }
-
   // 一组鸣谢：组名 + 渐隐金线做小标题，卡片里一个班一行（班级左、姓名右）。
-  // 不编号 —— 两个分工部门直接并列，用户要求去掉 01 / 02。
+  // 不编号 —— 九类分工直接并列，用户要求去掉 01 / 02。
   function thanksGroup(role, groups, index) {
     if (!groups.length) return ''
     const rows = groups.map(g =>
@@ -343,10 +298,13 @@
   // 礼花形象的来源记在代码里（不上界面）：DeepSeek 娘 · 蓝色大肥鱼
   // 原角色 上善无形 · 女仆形象 ZipZipPipe · CC BY-NC-SA 4.0
   // https://space.bilibili.com/4456176 / https://space.bilibili.com/4168597
+  //
+  // 名单本身全部来自 js/mock/credits.js 的 roles（九类分工，与纸质宣传板同一份），
+  // 这里只负责按顺序渲染。nodes 参数保留是为了不惊动调用方，已经用不上了。
   function thanksHTML(nodes) {
     const credits = root.CZ_MOCK_CREDITS || {}
-    return thanksGroup('网页开发', credits.devTeam || [], 0) +
-      thanksGroup('素材绘制', mergeCredits(drawingAuthors(nodes), credits.drawTeamExtra, credits.drawTeamHide), 1)
+    const roles = credits.roles || []
+    return roles.map((r, i) => thanksGroup(r.role, r.groups || [], i)).join('')
   }
 
   // role=button + tabindex 元素的键盘激活：Enter / Space；e.target 必须是自己，避免子按钮连带触发
