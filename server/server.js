@@ -421,6 +421,19 @@ async function handleApi(db, req, res, pathname, query) {
   if (req.method === 'GET' && pathname === '/api/nodes') {
     return json(res, 200, { ok: true, nodes: game.getPublishedNodes() })
   }
+  // 全站统计（公开）：首页「毕业」一栏显示「已毕业人数 / 学生总数」，
+  // 而不是当前账号自己是否毕业 —— 学生看到的是一个整体的进度感。
+  // 只统计正式录入的 active 学生（JOIN students 天然排除了 demo / admin / 测试号）。
+  if (req.method === 'GET' && pathname === '/api/stats') {
+    const total = db.prepare("SELECT COUNT(*) AS c FROM students WHERE status = 'active'").get().c
+    const graduated = db.prepare(
+      'SELECT COUNT(*) AS c FROM progress p ' +
+      'JOIN users u ON u.id = p.user_id ' +
+      'JOIN students s ON s.student_no = u.username ' +
+      "WHERE json_extract(p.final_exam, '$.passed') = 1"
+    ).get().c
+    return json(res, 200, { ok: true, students: total, graduated })
+  }
   if (req.method === 'GET' && pathname === '/api/health') {
     return json(res, 200, { ok: true, time: Date.now() })
   }

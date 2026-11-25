@@ -286,6 +286,24 @@
     return http('nodes').then(r => r.nodes)
   }
 
+  /**
+   * 全站统计：已毕业人数 / 学生总数（公开接口，未登录也能取）。
+   *
+   * 首页「毕业」那一栏显示的是这个整体数字，而不是「当前这个账号毕业了没有」——
+   * 一个人毕业在 846 人的名单里几乎没有意义，全站进度才有参考感。
+   *
+   * 统计是公开数据，跟排行榜一样：只要后端可达就直连，
+   * 不因为「游客本地模式的 USE_MOCK」而给 0 —— 否则未登录访客永远看到「—」。
+   */
+  function getStats() {
+    if (!canReachBackend()) {
+      return Promise.resolve({ ok: true, students: 0, graduated: 0, mock: true })
+    }
+    return http('stats')
+      .then(r => ({ ok: true, students: Number(r.students) || 0, graduated: Number(r.graduated) || 0 }))
+      .catch(() => ({ ok: true, students: 0, graduated: 0 }))
+  }
+
   /** 单个节点 */
   function getNode(code) {
     if (config.USE_MOCK) {
@@ -938,6 +956,7 @@ function getProgress() {
   return {
     getConfig,
     getNodes,
+    getStats,
     getNode,
     forgotPassword,
   changePassword,

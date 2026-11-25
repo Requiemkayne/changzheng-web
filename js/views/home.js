@@ -85,7 +85,9 @@
         '<div class="hero-stats">' +
           '<div class="hero-stat"><div class="hero-stat-num">' + states.checkedCount + '/' + states.total + '</div><div class="hero-stat-label">打卡节点</div></div>' +
           '<div class="hero-stat"><div class="hero-stat-num">' + states.passedCount + '/' + states.total + '</div><div class="hero-stat-label">答题通关</div></div>' +
-          '<div class="hero-stat"><div class="hero-stat-num">' + (graduated ? UI.icon('star') : '—') + '</div><div class="hero-stat-label">毕业</div></div>' +
+          // 毕业：显示全站「已毕业 / 学生总数」，不是「我毕业了没有」。
+          // 先占位「—」，拿到统计后再填；mock 模式没有全站数据，就一直保持占位。
+          '<div class="hero-stat"><div class="hero-stat-num" id="hero-grad-num">—</div><div class="hero-stat-label">毕业</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="card journey-entry" id="journey-entry">' +
@@ -312,5 +314,13 @@
     const lbEntry = rootEl.querySelector('#lb-entry')
     if (contestEntry) contestEntry.addEventListener('click', () => { location.hash = '#/contest' })
     if (lbEntry) lbEntry.addEventListener('click', () => { location.hash = '#/leaderboard' })
+
+    // 全站毕业统计：异步取，回来再填。拿不到（mock / 接口异常）就保持占位符「—」，
+    // 不能在渲染阶段同步等待 —— 那会让首屏空转。
+    api.getStats().then(st => {
+      const el = rootEl.querySelector('#hero-grad-num')
+      if (!el || !st || !st.students) return
+      el.textContent = st.graduated + '/' + st.students
+    }).catch(() => { /* 统计失败不影响页面 */ })
   }
 })(typeof self !== 'undefined' ? self : this)
