@@ -105,7 +105,7 @@
     const hasTitle = title !== undefined && title !== null && title !== ''
     let html =
       // role/aria-modal + 有标题则 aria-labelledby 指向标题节点，无标题退回 aria-label
-      '<div class="dlg' + (opts && opts.wide ? ' dlg-wide' : '') + '" role="dialog" aria-modal="true" ' +
+      '<div class="dlg' + (opts && opts.wide ? ' dlg-wide' : '') + (opts && opts.scroll ? ' dlg-scroll' : '') + '" role="dialog" aria-modal="true" ' +
       (hasTitle
         ? 'aria-labelledby="' + titleId + '"'
         : 'aria-label="' + F.escapeHtml(String(content || '提示')) + '"') + '>' +

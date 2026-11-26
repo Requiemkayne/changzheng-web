@@ -361,7 +361,9 @@
           '特别鸣谢',
           '<div class="dlg-content-rich">' + thanksHTML(nodes) + '</div>',
           [{ text: '关闭', primary: true }],
-          { html: true, wide: true }
+          // scroll：弹窗自身限高、正文内部滚动、标题与「关闭」按钮固定在上下两端。
+          // 九组名单叠起来比屏幕高得多，不加这个按钮会被顶到屏幕外，看起来像没有退出入口。
+          { html: true, wide: true, scroll: true }
         )
         // 点开时胖鲸鱼女仆出来撒礼花（纯装饰，失败不影响弹窗）
         if (root.CZ_CELEBRATE && root.CZ_CELEBRATE.play) {

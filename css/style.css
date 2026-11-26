@@ -1899,6 +1899,41 @@ a { color: var(--red-mid); text-decoration: none; }
 .dlg-btns { display: flex; gap: 10px; }
 .dlg-btns .btn { padding: 10px 0; font-size: 15px; }
 
+/* 加宽弹窗（特别鸣谢这类长名单用） */
+.dlg.dlg-wide { max-width: 460px; }
+
+/* 内容撑破屏幕的弹窗：自身限高、正文内部滚动、标题与按钮固定在两端。
+   不加这段时九组鸣谢会把弹窗撑到一千多像素高，底部「关闭」按钮直接被顶出
+   屏幕外，用户以为没有退出入口 —— 这就是当初加 !scroll 的原因。 */
+.dlg.dlg-scroll {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  text-align: left;
+}
+.dlg.dlg-scroll .dlg-title {
+  flex: none;
+  text-align: center;
+}
+.dlg.dlg-scroll .dlg-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: 12px 0 14px;
+  padding-right: 4px;
+}
+.dlg.dlg-scroll .dlg-btns { flex: none; }
+/* 滚动条细一点，跟金色主题搭 */
+.dlg.dlg-scroll .dlg-content::-webkit-scrollbar { width: 6px; }
+.dlg.dlg-scroll .dlg-content::-webkit-scrollbar-track { background: transparent; }
+.dlg.dlg-scroll .dlg-content::-webkit-scrollbar-thumb {
+  background: rgba(198, 163, 67, 0.55);
+  border-radius: 3px;
+}
+
 #toast {
   position: fixed;
   left: 50%; top: 40%;
