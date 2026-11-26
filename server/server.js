@@ -421,18 +421,35 @@ async function handleApi(db, req, res, pathname, query) {
   if (req.method === 'GET' && pathname === '/api/nodes') {
     return json(res, 200, { ok: true, nodes: game.getPublishedNodes() })
   }
-  // 全站统计（公开）：首页「毕业」一栏显示「已毕业人数 / 学生总数」，
-  // 而不是当前账号自己是否毕业 —— 学生看到的是一个整体的进度感。
-  // 只统计正式录入的 active 学生（JOIN students 天然排除了 demo / admin / 测试号）。
+  // 全站统计（公开）：首页「通关」一栏显示「全通关人数 / 学生总数」，
+  // 而不是当前账号自己毕业了没有 —— 学生看到的是一个整体的进度感。
+  //
+  // 口径：
+  //   students = students 表里 status='active' 的人数（正式录入的学生）
+  //   passed   = 11 个节点的 quiz_scores.passed 全为真的人数（「通关」）
+  //   graduated= progress.final_exam.passed 为真的人数（「毕业」，保留给别的页面用）
+  // 三者的查询都 JOIN students，天然排除了 demo / admin / 测试号，
+  // 与排行榜同一套口径，避免出现「通关 82 人但榜上只有 79 人」这类矛盾。
   if (req.method === 'GET' && pathname === '/api/stats') {
+    const nodeCount = game.getPublishedNodes().length
     const total = db.prepare("SELECT COUNT(*) AS c FROM students WHERE status = 'active'").get().c
+    const base = 'FROM progress p JOIN users u ON u.id = p.user_id JOIN students s ON s.student_no = u.username '
+    const passed = db.prepare(
+      'SELECT COUNT(*) AS c ' + base +
+      'WHERE (SELECT COUNT(*) FROM json_each(p.quiz_scores) ' +
+      "       WHERE json_extract(value, '$.passed') = 1) >= ?"
+    ).get(nodeCount).c
     const graduated = db.prepare(
-      'SELECT COUNT(*) AS c FROM progress p ' +
-      'JOIN users u ON u.id = p.user_id ' +
-      'JOIN students s ON s.student_no = u.username ' +
+      'SELECT COUNT(*) AS c ' + base +
       "WHERE json_extract(p.final_exam, '$.passed') = 1"
     ).get().c
-    return json(res, 200, { ok: true, students: total, graduated })
+    return json(res, 200, {
+      ok: true,
+      students: total,
+      passed,
+      graduated,
+      nodeCount
+    })
   }
   if (req.method === 'GET' && pathname === '/api/health') {
     return json(res, 200, { ok: true, time: Date.now() })

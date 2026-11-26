@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 3D 长征沙盘（手机优先 · 简版）
  *
  * 设计取舍：只保留"地形起伏 + 行军路线 + 十一个节点"，其余地图要素一律去掉
@@ -178,18 +178,29 @@
     // 两者共同保证无论怎么转、怎么缩，台湾都不会进入画面。
     const VIEW_LOCKED = false
 
-// 水平旋转范围：只允许正面偏左右的小角度。
-// 目的：长征路线在图幅中偏西，允许大幅旋转时镜头会扫到东部沿海与台湾，
-// 把不该强调的区域带进画面。±0.40 rad ≈ ±23°。
-// ±0.14 rad ≈ ±8°：视野已经放到 22°，再转多一点东侧就会扫到台湾，
-// 所以转动幅度收得很小，只够微调观察角度。
-const YAW_LIMIT = 0.14
-function clampYaw(v) {
-  let a = v
-  while (a > Math.PI) a -= Math.PI * 2
-  while (a < -Math.PI) a += Math.PI * 2
-  return Math.max(-YAW_LIMIT, Math.min(YAW_LIMIT, a))
-}
+    // 水平旋转范围（左右最大可旋转角度）。
+    //
+    // 历史：这里长期是 0.14（±8°），因为早期 DEM 里台湾是实体地形，
+    // 镜头一往东偏就把台湾带进画面。后来 buildTerrain 已经把台湾整块
+    // 按海压平（见 inTaiwan / SEA_FLOOR 那一段），这个顾虑不再成立，
+    // 于是放宽到 0.45（±25.8°），方便从侧面观察山脉与走向。
+    //
+    // 如需回退：把 YAW_LIMIT 改回 0.14 即可，其余代码不用动；
+    // 也可以用 URL 参数 ?yaw=0.14 临时覆盖（见下方读取处）。
+    const DEFAULT_YAW_LIMIT = 0.45
+    const YAW_LIMIT = (function () {
+      try {
+        const v = parseFloat(new URLSearchParams(location.search).get('yaw'))
+        if (isFinite(v) && v > 0 && v <= Math.PI) return v
+      } catch (e) { /* 非浏览器环境 */ }
+      return DEFAULT_YAW_LIMIT
+    })()
+    function clampYaw(v) {
+      let a = v
+      while (a > Math.PI) a -= Math.PI * 2
+      while (a < -Math.PI) a += Math.PI * 2
+      return Math.max(-YAW_LIMIT, Math.min(YAW_LIMIT, a))
+    }
     let yaw = HOME.yaw, pitch = HOME.pitch, zoom = HOME.zoom
     let dragging = false, moved = 0, lastX = 0, lastY = 0
     let yawVel = 0, lastTapAt = 0, twoPrev = null
