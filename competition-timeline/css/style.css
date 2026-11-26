@@ -882,7 +882,24 @@ tbody td:nth-child(2) {
   list-style: none;
   margin: 4px 0 0;
   padding: 0;
+  /* 留言多了不能无限拉长页面：给一个有限高度，超出就在框内滚动。
+     置顶项用 margin: 0 -6px 出血，所以横向要裁掉，否则滚动条旁边会露出毛边。 */
+  max-height: 460px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 162, 39, 0.6) transparent;
 }
+/* 框内滚动条收细，跟金色主题一致 */
+.cmt-list::-webkit-scrollbar { width: 6px; }
+.cmt-list::-webkit-scrollbar-track { background: transparent; }
+.cmt-list::-webkit-scrollbar-thumb {
+  background: rgba(201, 162, 39, 0.55);
+  border-radius: 3px;
+}
+/* 内容不够高时 max-height 不起作用，容器自然收缩，不需要额外规则 */
 .cmt-list:empty { display: none; }
 
 .cmt-item {

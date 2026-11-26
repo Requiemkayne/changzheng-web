@@ -3282,7 +3282,26 @@ a { color: var(--red-mid); text-decoration: none; }
   padding: 18px 12px;
   letter-spacing: 1px;
 }
-.mycmt-list { display: flex; flex-direction: column; }
+/* 我的留言：与专题站的留言列表同一套规矩 —— 限高 + 框内滚动，
+   免得留言攒多了把「我的」页越撑越长。 */
+.mycmt-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(201, 162, 39, 0.6) transparent;
+  padding-right: 2px;
+}
+.mycmt-list::-webkit-scrollbar { width: 6px; }
+.mycmt-list::-webkit-scrollbar-track { background: transparent; }
+.mycmt-list::-webkit-scrollbar-thumb {
+  background: rgba(198, 163, 67, 0.55);
+  border-radius: 3px;
+}
 .mycmt-item {
   padding: 12px 2px;
   border-bottom: 1px dashed var(--line);
