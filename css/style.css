@@ -2568,7 +2568,11 @@ a { color: var(--red-mid); text-decoration: none; }
   border: 1px solid rgba(198, 163, 67, 0.45);
   background: radial-gradient(120% 90% at 50% 0%, #FDF7E8 0%, #EFE4CB 100%);
   transition: background .6s ease;
-  touch-action: pan-y;   /* 竖向滑动交给页面滚动，横向用于转视角 */
+  /* 手指落在沙盘上就归沙盘管：不让浏览器把单指纵向拖动当成「下拉网页」。
+     原来是 pan-y（纵向交给页面滚动），结果在地图上竖着拖完全没反应，
+     用户以为地图坏了。改成 none 后，纵向交给 map3d.js 调俯仰角，
+     页面仍可从沙盘以外的区域正常滚动（沙盘高度 min(64vh,470px)，上下都有空间）。 */
+  touch-action: none;
 }
 .map3d-wrap[data-weather="rain"] { background: radial-gradient(120% 90% at 50% 0%, #EEEDE4 0%, #DBD9CF 100%); }
 .map3d-wrap[data-weather="snow"] { background: radial-gradient(120% 90% at 50% 0%, #FAFBF7 0%, #E6E9E1 100%); }

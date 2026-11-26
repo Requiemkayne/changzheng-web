@@ -112,7 +112,7 @@
     renderer.domElement.style.display = 'block'
     renderer.domElement.style.width = '100%'
     renderer.domElement.style.height = '100%'
-    renderer.domElement.style.touchAction = 'pan-y'
+    renderer.domElement.style.touchAction = 'none'
 
     // 无障碍语义：canvas 里的节点靠射线拾取，键盘无法完成，所以整块沙盘只作
     // 一张图叙述（role=img）+ 说明可用手势；不给 canvas 加 tabindex，免得出现
@@ -1521,6 +1521,12 @@ function cityLabelSprite(text) {
     /* ---------- 交互 ---------- */
     const dom = renderer.domElement
 
+    // 手指落在地图上就归地图管：禁用浏览器在这块 canvas 上的默认手势
+    // （页面滚动 / 双击放大 / 双指缩放页面）。
+    // 不加这一行时，单指纵向拖动会被浏览器当成「下拉网页」，地图完全收不到移动。
+    // 只作用于 canvas 本身 —— 地图以外的区域照常可以滚动页面。
+    try { dom.style.touchAction = 'none' } catch (err) { /* 老浏览器忽略 */ }
+
     // 上下文丢失：必须 preventDefault，否则浏览器不会通知恢复；
     // 同时停帧、摘定时器、置可用标记为 false，并通知外部
     function handleContextLost(e) {
@@ -1562,16 +1568,15 @@ function cityLabelSprite(text) {
       // 死区：轻触/微动不转动视角，避免误触把画面带歪
       if (moved < 8) return
 
-      // 水平：只允许小幅左右转动（±23°），不再 360° 自由旋转。
-      // 长征路线在图幅偏西，一旦允许大幅旋转，镜头会扫到东部沿海与台湾。
+      // 水平：左右转动，幅度由 YAW_LIMIT 控制
       const k = e.pointerType === 'touch' ? 0.0058 : 0.0038
       yaw = clampYaw(yaw - dx * k)
       // 惯性很轻：只在明确甩动时给一点点余量，随即停下；减少动态效果下直接不甩
       yawVel = !REDUCED && Math.abs(dx) > 5 ? -dx * k * 0.68 : 0
-      // 鼠标还可以用纵向拖拽调俯仰；触摸的纵向留给页面滚动
-      if (e.pointerType !== 'touch') {
-        pitch = Math.max(0.72, Math.min(1.38, pitch + dy * 0.0026))
-      }
+      // 纵向一律调俯仰 —— 触摸原先「让给页面滚动」，结果手指一落就变成下拉网页，
+      // 地图收不到任何移动。现在 canvas 上 touch-action 已经是 none，
+      // 页面不会跟着滚，纵向就交回地图（鼠标与触摸同一条路径）。
+      pitch = Math.max(0.72, Math.min(1.38, pitch + dy * 0.0026))
       updateCamera()
     })
 
