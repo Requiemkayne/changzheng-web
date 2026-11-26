@@ -598,16 +598,9 @@
       float.style.display = 'block'
       const btn = float.querySelector('#map-float-detail')
       if (btn) btn.addEventListener('click', () => { location.hash = '#/node/' + p.node.code })
-      revealFloat()
-    }
-
-    // 按需最小滚动：只补「浮窗底边被底部 tabBar 盖住」的那点重叠量（+12 留缝），不重叠就一点不滚
-    function revealFloat() {
-      const fr = float.getBoundingClientRect()
-      const tbEl = document.getElementById('tabbar')
-      const barTop = tbEl ? tbEl.getBoundingClientRect().top : window.innerHeight
-      const overlap = fr.bottom - barTop
-      if (overlap > 0) window.scrollBy({ top: Math.ceil(overlap) + 12, behavior: 'smooth' })
+      // 刻意不自动滚动。早先浮窗被底部 tabBar 挡住时会补一点滚动量，
+      // 结果点一下节点页面自己往下窜一截，很打断操作；
+      // 现在改为完全不滚，需要看下半部分时用户自己滑。
     }
 
     // 天气小景发光：点击节点时该节点的天气图标边缘亮一下（作为点击反馈）

@@ -537,10 +537,13 @@ async function chain() {
   assert(mapViewSrc.indexOf('scrollIntoView') < 0,
     '期望 js/views/map.js 不再出现 scrollIntoView(（整页滚动会把地图顶出屏幕），实际仍出现在 ' +
     at('js/views/map.js', mapViewSrc, 'scrollIntoView'))
-  assert(mapViewSrc.indexOf('window.scrollBy({') >= 0,
-    '期望 改由 revealFloat() 用 window.scrollBy({ top: … }) 只补浮窗被 tabBar 盖住的重叠量，' +
-    '实际未找到 scrollBy 调用')
-  ok('views/map.js 契约：WEBGL_UNAVAILABLE → fallbackTo2D / threePromise 失败置 null / 无 scrollIntoView 改 scrollBy')
+  // 契约演进：早先 scrollIntoView 整页跳，后来改成 scrollBy 补最小重叠量；
+  // 现在用户要求点节点完全不要自动滚动（浮窗被 tabBar 挡住就自己滑），
+  // 所以连 scrollBy 也不该再出现。
+  assert(mapViewSrc.indexOf('window.scrollBy') < 0,
+    '期望 js/views/map.js 不再出现 window.scrollBy（点节点不应自动滚动页面），实际出现在 ' +
+    at('js/views/map.js', mapViewSrc, 'window.scrollBy'))
+  ok('views/map.js 契约：WEBGL_UNAVAILABLE → fallbackTo2D / threePromise 失败置 null / 点节点不自动滚动')
 
   // ⑥【契约】.map-node 可聚焦 <g> + 44px 触控热区 + 快切条是 <button>
   assert(/<g class="map-node"[\s\S]{0,240}?tabindex="0" role="button"[\s\S]{0,240}?aria-label="/.test(mapViewSrc),

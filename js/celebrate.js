@@ -18,12 +18,6 @@
    * 全手绘 SVG 路径 —— 不引图片、不用 emoji（守全站禁 emoji 的约定）。
    * 配色取自参考稿：深蓝长发 / 白色荷叶边 / 深蓝裙 / 暖白光球。
    */
-  // 形象用原图：DeepSeek 娘（蓝色大肥鱼 / 鲸鱼娘）Q 版女仆立绘
-  // 原角色 上善无形 · 女仆形象 ZipZipPipe · CC BY-NC-SA 4.0
-  // 白底已抠成透明（scripts/make-thanks-figure.py），尺寸缩到 360px 宽并存 WebP
-  const FISH_SRC = 'assets/thanks/deepseek-maid.webp'
-
-
   let active = false
 
   function reduced() {
@@ -32,7 +26,11 @@
   }
 
   /**
-   * 播放一次「女仆鲸鱼撒礼花」。
+   * 播放一次「撒礼花」。
+   *
+   * 只放礼花粒子，不再挂 DeepSeek 娘立绘 —— 立绘在鸣谢名单变长后会压住姓名，
+   * 且用户明确要求去掉。resources 里那张图仍保留（assets/thanks/），只是不再引用。
+   *
    * @param {{duration?:number}} [opts] duration 毫秒，默认 3200
    */
   function play(opts) {
@@ -47,11 +45,6 @@
 
     const canvas = document.createElement('canvas')
     layer.appendChild(canvas)
-
-    const fish = document.createElement('div')
-    fish.className = 'celebrate-fish'
-    fish.innerHTML = '<img src="' + FISH_SRC + '" alt="" decoding="async">'
-    layer.appendChild(fish)
 
     document.body.appendChild(layer)
     active = true

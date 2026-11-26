@@ -3233,43 +3233,10 @@ a { color: var(--red-mid); text-decoration: none; }
   width: 100%;
   height: 100%;
 }
-.celebrate-fish {
-  position: absolute;
-  /* 站在右下角而不是正中：鸣谢名单有九组，比原来长得多，
-     女仆若居中升起就会盖住中间几行的姓名。 */
-  left: auto;
-  right: 3%;
-  bottom: -180px;
-  width: 148px;
-  height: 166px;
-  margin-left: 0;
-  transform-origin: 50% 100%;
-  filter: drop-shadow(0 12px 26px rgba(37, 92, 140, 0.4));
-  animation: fish-pop 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-             fish-wiggle 0.9s ease-in-out 1.05s infinite;
-}
-.celebrate-fish svg { width: 100%; height: 100%; display: block; }
-.celebrate-fish img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: contain;
-  -webkit-user-drag: none;
-  user-select: none;
-}
-@keyframes fish-pop {
-  0%   { transform: translateY(0) scale(0.4); opacity: 0; }
-  55%  { transform: translateY(-168px) scale(1.08); opacity: 1; }
-  100% { transform: translateY(-152px) scale(1); opacity: 1; }
-}
-@keyframes fish-wiggle {
-  0%, 100% { transform: translateY(-152px) rotate(-4deg); }
-  50%      { transform: translateY(-164px) rotate(4deg); }
-}
-/* 尊重减少动效偏好：直接静态出现，不抖动 */
+/* 尊重减少动效偏好：鸣谢各组的入场动画关掉 */
 @media (prefers-reduced-motion: reduce) {
-  .celebrate-fish { animation: fish-pop 0.4s ease-out both; }
   .thanks-group { animation: none; }
+}
 }
 
 /* ---------- 我的留言（「我的」页折叠区） ---------- */
