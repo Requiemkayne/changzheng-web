@@ -371,11 +371,15 @@ b, time, dd { font-variant-numeric: tabular-nums; }
   letter-spacing: 0.2px;
 }
 .intro p + p { margin-top: 14px; }
-.intro p:first-of-type::first-letter {
+/* 开头重点词：用 <span class="intro-lead-word"> 圈出完整的日期 / 短语。
+   早先这里用 ::first-letter 放大第一个字，结果只有「9」「2」「近」被单独放大，
+   看着像排版事故；改成整词放大（如「9月23日」「2026 年」）。 */
+.intro-lead-word {
   font-family: var(--font-title);
-  font-size: 1.4em;
+  font-size: 1.14em;
   font-weight: 900;
   color: var(--red-dark);
+  letter-spacing: 0;
 }
 .intro strong { color: var(--red-dark); }
 .intro-lead {
@@ -882,7 +886,7 @@ tbody td:nth-child(2) {
   color: #FFF4DC;
   font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 3px;
   text-indent: 3px;
   cursor: pointer;
@@ -1995,7 +1999,7 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
       <!-- ============ 3. 引言 ============ -->
       <section class="intro" id="intro" aria-labelledby="intro-title">
         <h2 class="block-title" id="intro-title">引 言</h2>
-        <p>9月21日至25日，2026年世界职业院校技能大赛总决赛争夺赛人工智能赛道（中职组）由北京市丰台区中英实验学校承办，全国119支队伍同场竞技。</p>
+        <p><span class="intro-lead-word">9月21日至25日</span>，2026年世界职业院校技能大赛总决赛争夺赛人工智能赛道（中职组）由北京市丰台区中英实验学校承办，全国119支队伍同场竞技。</p>
         <p>计算机系李文杨、李美熙、刘华栋、马明阳四位同学在指导教师柯宇、陈奕扬带领下，登上<strong>银奖</strong>领奖台。</p>
 
       </section>

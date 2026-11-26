@@ -78,6 +78,10 @@
   padding: 2px 16px 6px;
   overflow-x: auto;
   overflow-y: hidden;
+  /* 手指落在卡片带上时优先按横向处理：不加这句，竖着划一点就会被浏览器
+     判成页面滚动，卡片带再也滑不动。pan-x 之后横向手势归卡片，
+     纵向仍由外层页面接管（从卡片带之外起手照样能上下滑）。 */
+  touch-action: pan-x;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;

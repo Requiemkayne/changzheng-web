@@ -340,11 +340,15 @@ b, time, dd { font-variant-numeric: tabular-nums; }
   letter-spacing: 0.2px;
 }
 .intro p + p { margin-top: 14px; }
-.intro p:first-of-type::first-letter {
+/* 开头重点词：用 <span class="intro-lead-word"> 圈出完整的日期 / 短语。
+   早先这里用 ::first-letter 放大第一个字，结果只有「9」「2」「近」被单独放大，
+   看着像排版事故；改成整词放大（如「9月23日」「2026 年」）。 */
+.intro-lead-word {
   font-family: var(--font-title);
-  font-size: 1.4em;
+  font-size: 1.14em;
   font-weight: 900;
   color: var(--red-dark);
+  letter-spacing: 0;
 }
 .intro strong { color: var(--red-dark); }
 .intro-lead {
@@ -851,7 +855,7 @@ tbody td:nth-child(2) {
   color: #FFF4DC;
   font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 3px;
   text-indent: 3px;
   cursor: pointer;

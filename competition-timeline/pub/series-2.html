@@ -371,11 +371,15 @@ b, time, dd { font-variant-numeric: tabular-nums; }
   letter-spacing: 0.2px;
 }
 .intro p + p { margin-top: 14px; }
-.intro p:first-of-type::first-letter {
+/* 开头重点词：用 <span class="intro-lead-word"> 圈出完整的日期 / 短语。
+   早先这里用 ::first-letter 放大第一个字，结果只有「9」「2」「近」被单独放大，
+   看着像排版事故；改成整词放大（如「9月23日」「2026 年」）。 */
+.intro-lead-word {
   font-family: var(--font-title);
-  font-size: 1.4em;
+  font-size: 1.14em;
   font-weight: 900;
   color: var(--red-dark);
+  letter-spacing: 0;
 }
 .intro strong { color: var(--red-dark); }
 .intro-lead {
@@ -882,7 +886,7 @@ tbody td:nth-child(2) {
   color: #FFF4DC;
   font-family: var(--font-body);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 3px;
   text-indent: 3px;
   cursor: pointer;
@@ -1823,6 +1827,10 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   padding: 2px 16px 6px;
   overflow-x: auto;
   overflow-y: hidden;
+  /* 手指落在卡片带上时优先按横向处理：不加这句，竖着划一点就会被浏览器
+     判成页面滚动，卡片带再也滑不动。pan-x 之后横向手势归卡片，
+     纵向仍由外层页面接管（从卡片带之外起手照样能上下滑）。 */
+  touch-action: pan-x;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -1968,7 +1976,7 @@ body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
       <!-- ============ 4. 引言 ============ -->
       <section class="intro" id="intro" aria-labelledby="intro-title">
         <h2 class="block-title" id="intro-title">引 言</h2>
-        <p>近日，2026年世界职业院校技能大赛总决赛争夺赛电子电器与集成电路赛道圆满落幕。</p>
+        <p><span class="intro-lead-word">近日</span>，2026年世界职业院校技能大赛总决赛争夺赛电子电器与集成电路赛道圆满落幕。</p>
         <p>来自全国75所学校的选手同台共竞。</p>
         <p>学校计算机系吴晨雨、王子淼、刘博文、苗森四名同学组成的参赛团队，在指导教师朱艳梅、李联鑫的带领下，凭借<strong>扎实的专业技能和默契的团队协作</strong>，荣获该赛道<strong>银奖</strong>。</p>
 
