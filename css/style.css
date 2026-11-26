@@ -3283,11 +3283,12 @@ a { color: var(--red-mid); text-decoration: none; }
   letter-spacing: 1px;
 }
 /* 我的留言：与专题站的留言列表同一套规矩 —— 限高 + 框内滚动，
-   免得留言攒多了把「我的」页越撑越长。 */
+   免得留言攒多了把「我的」页越撑越长。高度同样收小，避免手指一落
+   就陷在这个滚动容器里，划不动外层页面。 */
 .mycmt-list {
   display: flex;
   flex-direction: column;
-  max-height: 420px;
+  max-height: 260px;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
