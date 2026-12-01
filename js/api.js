@@ -47,7 +47,7 @@
       }
       var proto2 = (typeof location !== 'undefined' && location.protocol) || ''
       if (typeof document === 'undefined' || proto2 === 'file:') {
-        // 没有 fetch 能力：��能返回空数组，调用方按「无题」处理
+        // 没有 fetch 能力：只能返回空数组，调用方按「无题」处理
         questionsReady = true
         resolve(mockQuestions)
         return
