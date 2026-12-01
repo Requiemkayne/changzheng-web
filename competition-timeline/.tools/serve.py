@@ -1,6 +1,7 @@
 import http.server, socketserver, os, sys, functools
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # 目录整体移动后仍然可用
-PORT = 8899
+# 别再占第二个端口：本地静态预览默认跟随主站，可用 PORT 覆盖
+PORT = int(os.environ.get('PORT', '8088'))
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def end_headers(self):

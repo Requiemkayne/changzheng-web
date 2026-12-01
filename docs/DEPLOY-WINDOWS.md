@@ -183,46 +183,42 @@ schtasks /query /tn "ChangzhengWeb" /v /fo LIST
 > 本服务的静态根与默认库路径都是绝对路径（`server/server.js:25`、`server/db.js:12`），不依赖工作目录；但 `DB_PATH` 写相对路径时会相对**工作目录**解析，生产环境请一律写绝对路径。
 > 以 SYSTEM 运行时，确保 `C:\cz\web\server` 与备份目录对 SYSTEM 可写。
 
-### 2.3 专题站留言服务 :8899（第二个服务）
+### 2.3 专题站留言与后台（**没有第二个服务**）
 
-主站的 `/api/comments*` 只是反代（`server/server.js:199` `proxyComments`），留言的库、后台、限速都在第二个进程里。**只起 8088 时 `/api/comments` 恒返回 503 `COMMENTS_UNAVAILABLE`** —— 那是缺服务的表现，不是 bug。
+留言、审核与后台接口现在是主站进程里的一个模块（`competition-timeline/server/service.js`，由
+`server/server.js` 挂载）。所以：
 
-1. 以**管理员**身份注册第二个服务（服务名建议 `ChangzhengComments`）：
+- **不要**再注册 `ChangzhengComments` 之类的第二个 nssm 服务；
+- **不要**在防火墙上放行 8899，也不要把 8899 映射到公网；
+- 2.1 那一个 `ChangzhengWeb` 服务就同时提供主站、专题站页面、留言与留言后台。
+
+从旧部署升级上来的机器，把历史遗留清掉即可（⚠️ nssm 命令未在本机验证）：
 
 ```bat
-C:\cz\tools\nssm.exe install ChangzhengComments "C:\Program Files\nodejs\node.exe"
-C:\cz\tools\nssm.exe set ChangzhengComments AppDirectory C:\cz\web\competition-timeline
-C:\cz\tools\nssm.exe set ChangzhengComments AppParameters "server\server.js"
-C:\cz\tools\nssm.exe set ChangzhengComments AppStdout C:\cz\logs\comments.out.log
-C:\cz\tools\nssm.exe set ChangzhengComments AppStderr C:\cz\logs\comments.err.log
-C:\cz\tools\nssm.exe set ChangzhengComments AppEnvironmentExtra PORT=8899 DB_PATH=C:\cz\data\comments.db
-C:\cz\tools\nssm.exe set ChangzhengComments AppRotateFiles 1
-C:\cz\tools\nssm.exe set ChangzhengComments AppRotateBytes 10485760
-C:\cz\tools\nssm.exe set ChangzhengComments AppStopMethodConsole 15000
-C:\cz\tools\nssm.exe set ChangzhengComments Start SERVICE_AUTO_START
-C:\cz\tools\nssm.exe start ChangzhengComments
+C:\cz\tools\nssm.exe stop ChangzhengComments
+C:\cz\tools\nssm.exe remove ChangzhengComments confirm
+netsh advfirewall firewall delete rule name="长征网站-8899"
 ```
 
-`DB_PATH` 不写就是 `C:\cz\web\competition-timeline\server\data.db`（`competition-timeline/server/server.js:36`）；写给的是相对路径会相对**工作目录**解析（`:34-35` 走 `path.resolve`），生产一律写绝对路径。
+1. **两个库，一个进程**：留言仍写自己的 SQLite——默认 `C:\cz\web\competition-timeline\server\data.db`，可用 `COMMENTS_DB_PATH` 改（生产建议写绝对路径，落在数据盘，例如 `D:\cz-data\comments.db`）。它和主站库 `server\data.db` 是两个文件，备份用 `scripts\backup-db.ps1 -All` 一次备齐（见 5.2）。
 
-2. **初始管理员口令**（只增不改的坑）：
+2. **管理员账号**：主站启动时幂等创建 `users.username='admin'`、`role='admin'`，口令取 `DEFAULT_ADMIN_PASSWORD`（不设就是 `admin123`，满足主站 6-64 位口令规则）。**只对首次建号生效**——账号已存在就不会覆盖，改过密码后重启也不会被打回默认值。首次部署后请立刻登录「我的 → 修改密码」改掉它。
 
-- 只在 `users` 表为空时生成（`competition-timeline/server/server.js:302-308`）。要指定口令就在**首次启动前**设 `ADMIN_PASSWORD`；不设则随机 12 位并写进 `C:\cz\web\competition-timeline\server\初始管理员.txt`（同时打印到 stdout）。
-- 那个文件是**首次启动那一刻的明文快照**，改密后不会更新，**不代表当前密码**；改完密码直接删掉它。它落在主站静态白名单外（`/competition-timeline/server/` 一律 404），但仍应删。
-- 后台 `/admin` 只在 `:8899` 直连可见；经主站访问 `/competition-timeline/admin.html` 恒 404（`scripts/test-api.js` 有断言）。
+3. **后台入口**：`http://<内网IP>:8088/competition-timeline/admin.html`。页面骨架是公开的（无数据、无密钥），但所有 `/api/admin/*` 都要 `Authorization: Bearer <主站 token>` 且该账号 `users.role='admin'`：无令牌 401 `AUTH_REQUIRED`，有令牌但非管理员 403 `ADMIN_REQUIRED`。登录统一在 `http://<内网IP>:8088/index.html#/login`。
 
-3. **监听与暴露面**：`server.listen(PORT, '0.0.0.0')`（`competition-timeline/server/server.js:816`）—— 硬编码全接口，**没有 `HOST` 环境变量**。只能靠防火墙限制：8899 只对本机与管理员放行，**绝不要把 8899 映射到公网或对外反代**（留言是匿名外部输入，管理后台同端口）。主站侧只转发 `/api/comments*`，`/api/admin/*` 永不转发（`server/server.js:188-196`）。
-
-4. 验证（两个服务都要起）：
+4. 验证（**只起这一个服务**）：
 
 ```bat
-curl http://127.0.0.1:8899/api/comments?page=series-1
+curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8088/competition-timeline/
+curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8088/competition-timeline/admin.html
 curl http://127.0.0.1:8088/api/comments?page=series-1
+curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8088/api/admin/comments
+curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8088/competition-timeline/server/server.js
 ```
 
-两条应返回同一个 JSON；停掉 `ChangzhengComments` 后 8088 那条应变成 503 `COMMENTS_UNAVAILABLE`；`curl http://127.0.0.1:8088/api/admin/me` 应返回主站自己的 401 `AUTH_REQUIRED`（说明没被转发出去）。⚠️ 以上 nssm 命令未验证（本机未安装 nssm）。
+期望：前两条 200；`/api/comments` 返回留言 JSON（不再是 503）；`/api/admin/comments` 不带令牌返回 **401**；`/competition-timeline/server/server.js` 与 `.../server/data.db`、`.../README.md` 都是 **404**。
 
-> 备份别漏第二个库：留言数据是**独立的第二个 SQLite**，`scripts\backup-db.ps1 -All` 一次备两个库（见 5.2）。
+> 旧入口 `competition-timeline\server\server.js` 现在只导出模块工厂，`node` 它不会监听任何端口。启动只认 `node server\server.js` 这一条命令，没有单独的留言服务启动脚本。
 
 ---
 
@@ -351,7 +347,8 @@ set CORS_ORIGIN=http://192.168.1.9:8080
 | `RATE_LIMIT_LOGIN` | `10`（60 秒滑动窗口） | 每 IP 每分钟登录次数 | 反代后所有请求同 IP，建议 `60` |
 | `RATE_LIMIT_REGISTER` | `10`（60 秒） | 每 IP 每分钟注册次数 | 同上 |
 | `RATE_LIMIT_CONTEST_START` | `5`（300 秒窗口） | 开赛接口限速，同时记「用户桶 + IP 桶」，任一超限即 429（`server/server.js:89-90`、`260-266`） | 保持默认 5 次/300 秒；反代后 IP 桶会退化为全站共享（见 3.3） |
-| `COMMENTS_UPSTREAM` | `http://127.0.0.1:8899`（`server/server.js:190`） | 留言反代上游：`/api/comments*` 流式转发到这里，5 秒超时（`:212`），连不上回 503 `COMMENTS_UNAVAILABLE` | 与 2.3 的专题站服务同机同端口；跨机部署填 `http://<内网IP>:8899`，并保证只在内网可达 |
+| `COMMENTS_DB_PATH` | `competition-timeline\server\data.db`（`competition-timeline/server/service.js:152`） | 留言库文件路径。留言不再反代到第二个进程，这条只决定留言存哪个文件 | 放数据盘（如 `D:\cz-data\comments.db`），写绝对路径；与 `DB_PATH` 是两个库，备份用 `-All` |
+| `DEFAULT_ADMIN_PASSWORD` | `admin123` | 首次建 `admin` 账号（`users.role='admin'`）时的口令（`server/auth.js:302-306`），需 6-64 位。**只对首次建号生效**，账号已存在不覆盖 | 首次部署就设成强口令；或启动后立刻在「我的 → 修改密码」改掉 |
 
 启动前设置（cmd，只对当前窗口生效）：
 
@@ -401,7 +398,7 @@ WAL 保证的是「崩溃后能恢复到一致状态」，**不是**「只拷 da
 | `-All` | 关 | 一次备两个库：`..\server\data.db` + `..\competition-timeline\server\data.db`；与 `-DbPath` **互斥**（同时给直接报错退出） |
 | `-BackupDir` | `<repo>\backup` | 备份根目录 |
 | `-Keep` | `14` | 保留最近 N 份时间戳目录，超出自动清理 |
-| `-ServiceName` | 空 | 给了就先 `nssm stop`，拷完再 `nssm start`；可给**多个**（主站 + 留言）。没给则只做一致性拷贝并提示建议停服务 |
+| `-ServiceName` | 空 | 给了就先 `nssm stop`，拷完再 `nssm start`；现在只有一个服务（`ChangzhengWeb`），留言不再单独起服务。没给则只做一致性拷贝并提示建议停服务 |
 
 常用命令：
 
@@ -409,8 +406,8 @@ WAL 保证的是「崩溃后能恢复到一致状态」，**不是**「只拷 da
 # 默认：只备主站 server\data.db 到 <repo>\backup\<时间戳>\
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\cz\web\scripts\backup-db.ps1
 
-# 生产推荐：主站库 + 专题站留言库一起备，并先停两个服务（最稳）
-powershell -NoProfile -ExecutionPolicy Bypass -File C:\cz\web\scripts\backup-db.ps1 -All -ServiceName ChangzhengWeb,ChangzhengComments
+# 生产推荐：主站库 + 专题站留言库一起备，并先停那个唯一的服务（最稳）
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\cz\web\scripts\backup-db.ps1 -All -ServiceName ChangzhengWeb
 
 # 指定库与目录、保留 30 份
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\cz\web\scripts\backup-db.ps1 -DbPath D:\cz-data\data.db -BackupDir D:\cz-backup -Keep 30
@@ -518,7 +515,7 @@ curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8088/
 - **旧 `-wal/-shm` 绝不能和新 `data.db` 混用**，否则可能读到错乱页；换库时要么三件套一起换，要么先删掉旧的两个附属文件（仅在服务已停的前提下）。
 - 恢复后至少做一次登录 + 打卡 + 取题冒烟，确认数据可写，而不只是健康检查。
 - 备份目录与数据库目录不要放同一块盘，避免一起坏。
-- **留言库要单独恢复**：停 `ChangzhengComments` → 从备份里取留言库的三件套（`-All` 备份里是 `db2\data.db*`，单库备份里就叫 `data.db*`）→ 覆盖到 `C:\cz\web\competition-timeline\server\` → 起服务；不恢复它只会丢留言，主站打卡/账号不受影响（`/api/comments` 会一直是 503，直到库就位）。
+- **留言库要单独恢复**：只有一个服务，所以先 `nssm stop ChangzhengWeb` → 从备份里取留言库的三件套（`-All` 备份里是 `db2\data.db*`，单库备份里就叫 `data.db*`）→ 覆盖到 `C:\cz\web\competition-timeline\server\` → `nssm start ChangzhengWeb`。不恢复它只会丢留言，主站打卡/账号不受影响（库文件会被重新建出来，但内容是空的）。
 ---
 
 ## 6. 升级流程
@@ -537,6 +534,7 @@ C:\cz\tools\nssm.exe restart ChangzhengWeb
 curl http://127.0.0.1:8088/api/health
 curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8088/
 curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8088/api/nodes
+curl -s -o NUL -w "%{http_code}\n" http://127.0.0.1:8088/competition-timeline/
 ```
 
 基线（✅ 实测，2026-10-21；提交 `153cf33` 时为 50/110，批次⑧的断言并行落地后为）：
@@ -628,6 +626,8 @@ netstat -ano | findstr :8088
 ## 8. 安全清单（正式活动前逐项打勾）
 
 - [ ] **限速保持开启**：不要设置 `RATE_LIMIT=off`；登录/注册按规模调整，不要关。
+- [ ] **改掉 `admin` 默认口令**：该账号由主站启动时创建（口令取 `DEFAULT_ADMIN_PASSWORD`，不设就是 `admin123`），且 `users.role='admin'` 对留言后台有全部权限。首次部署后立刻登录「我的 → 修改密码」。
+- [ ] **只有 8088 一个监听端口**：`netstat -ano | findstr LISTENING` 里不该再有 8899；有就说明旧服务还在，按 2.3 清掉。
 - [ ] **不要用 `?demo=1` 对外发链接**：它会用硬编码账号自动登录（`js/config.js:34-55`），拿到链接即拿到 demo 账号；正式活动一律用真实账号，必要时加 `?login=1` 强制登录页。
 - [ ] **`CORS_ORIGIN` 不写 `*`**：写了会被过滤成「完全不回 CORS 头」（`server/server.js:134-137`），跨源场景要写精确 origin。
 - [ ] **只对内网放行 8088**：防火墙规则限定 `remoteip=192.168.1.0/24`；不要把 8088 映射到公网。

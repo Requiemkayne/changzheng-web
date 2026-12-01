@@ -7,6 +7,11 @@
 双击 `index.html` 打开总览页，再进入各篇报道（Chrome / Edge）。
 **纯静态、零构建、零外部依赖**（字体本地自托管，图片本地存放）。
 
+正式访问走主站：在仓库根目录 `node server/server.js` 之后打开
+`http://<主机>:8088/competition-timeline/`（开发机即 `http://127.0.0.1:8088/competition-timeline/`）。
+四个页面、`admin.html` 与留言接口都由这一个进程提供，**不需要再起第二个服务**。
+直接双击打开时没有后端，留言会退回浏览器 localStorage（见「存储方式」）。
+
 ## 目录
 
 ```
@@ -15,7 +20,7 @@ competition-timeline/
 ├── series-1.html           系列报道（一）日夜磨一剑 · 鹭岛摘金奖（时间线 + 留言区）
 ├── series-2.html           系列报道（二）把训练当比赛 · 闭环淬炼
 ├── series-3.html           系列报道（三）灯火长明 · 百次调试
-├── admin.html              管理后台页面（/admin）
+├── admin.html              管理后台页面（经主站托管，需管理员登录后才拿得到数据）
 ├── css/style.css           设计系统（令牌与共享组件）
 ├── css/index.css           系列报道总览页页面级样式
 ├── css/series-2.css        系列报道（二）页面级样式
@@ -23,10 +28,10 @@ competition-timeline/
 ├── css/admin.css           管理后台样式
 ├── js/comments.js          前台留言逻辑（服务端 / 本地双模式）
 ├── js/admin.js             后台逻辑（登录、审核、删除、账号管理）
-├── server/server.js        留言服务 + 管理接口（零依赖：Node 内置 http / node:sqlite / crypto）
-├── server/data.db          SQLite 数据库（留言 + 管理员，首次运行自动创建）
-├── server/初始管理员.txt    首次启动生成的初始密码（登录后请删除）
-├── 启动留言服务.bat         一键启动服务并打开浏览器
+├── server/service.js       留言 + 审核接口模块（由主站 server/server.js 挂载，零依赖）
+├── server/server.js        只导出上面那个模块的工厂函数：node 它不会监听任何端口（历史入口）
+├── server/data.db          SQLite 留言库（首次运行自动创建，可用 COMMENTS_DB_PATH 覆盖）
+├── server/初始管理员.txt    旧独立服务时代留下的初始密码文件（现在不会再生成，见到就删）
 ├── fonts/                  思源宋体子集（400/700/900 三个 woff2，仅含本页字符，共约 510 KB）
 ├── assets/img/             页面配图：系列一 5 张（含夺金合影 photo-5）+ 赛场图集 5 张 + 队员证件照 4 张（member-*.jpg，3:4 裁切）
 ├── assets/img-orig/        配图原始尺寸备份（photo-* / s2-* / s3-* / gallery-* / member-*），只作母版，不被页面引用
@@ -79,18 +84,20 @@ python .tools/build_single.py series-3.html pub/series-3.html
 `.shell-back / .page-nav-foot / .page-next`，打印时随顶栏一起隐藏。
 
 **字体版本（`?v=`）**：字体为本地子集，`fonts/noto-serif-sc.css` 由 `.tools/subset_font.py`
-生成（扫描全部 `*.html` 与 `*.css` 的字符）。当前 woff2 引用与所有页面引用统一为 `?v=4`；
+生成（扫描全部 `*.html`、`*.css` 与 `*.js` 的字符，注释文本也计入）。当前 woff2 引用与五个页面引用统一为 `?v=17`；
 新增中文文案后重跑 `python .tools/subset_font.py`，并把各页 `?v=` 递增即可。
 
-> **已知事项**：字体子集当前为 `v=9`（含 index 引言「市赛 → 备赛 → 国赛」综述文案，v8 缺 遴/锋/众/封/搏）；五个页面 CSS 查询串统一为 `?v=9`。新增中文文案后请重跑
-> `python .tools/subset_font.py`，并把改动页面的 `noto-serif-sc.css?v=` 递增以冲掉旧缓存。
-> 三份离线单文件不受影响——字体已直接内联为 `data:` URI，没有版本号可缓存。
+> **已知事项**：子集只覆盖静态文案。`v=18` 补齐了 js 交互文案漏掉的 14 个字（什/但/候/刻/拦/拿/捷/搞/普/漏/谁/费/鉴/闸），
+> `v=17` 补齐了再上一版漏掉的 17 个字（些/刷/含/哪/址/宋/客/崩/执/旦/早/概/申/私/简/访/赖），缺字会逐字回落系统宋体，一句话里就出现两种字形；
+> 留言区的署名与正文是访客现场输入的，永远进不了子集，所以 `css/style.css` 的 `.cmt-*` 统一走 `--font-system` 系统宋体栈。
+> 改完页面后重跑 `python .tools/subset_font.py`，并把改动页面的 `noto-serif-sc.css?v=` 递增以冲掉旧缓存。
+> 离线单文件里的字体是构建时内联的 `data:` URI，没有版本号可缓存；但字体文件本身变了就得对四页重跑 `build_single.py`，否则 `pub/` 里仍是旧字形。
 
 ## 留言区与管理后台
 
 ### 前台（访客）
 
-- **昵称**：可选，不填显示「匿名」，会记住上次填写的昵称
+- **署名**：不用填昵称。必须先主站登录（学号），署名由主站按 `students` 名单注入「班级 姓名」（如 `24003 韩贻松`）；前端只提交内容与篇目，客户端传的 `name` 一律丢弃
 - **字数**：上限 200 字，实时显示剩余字数，超限禁用提交
 - **校验**：内容为空或超长时给出提示并高亮输入框
 - **审核**：提交后提示「待管理员审核后显示」，通过后才会出现在列表
@@ -131,8 +138,13 @@ python .tools/build_single.py series-3.html pub/series-3.html
 
 ### 后台（管理员）
 
-访问 <http://127.0.0.1:8899/admin>，用初始账号登录（首次启动时控制台打印，并写入
-`server/初始管理员.txt`）：
+后台地址：`http://<主机>:8088/competition-timeline/admin.html`（开发机
+`http://127.0.0.1:8088/competition-timeline/admin.html`）。
+
+**后台没有自己的登录表单**：先在主站登录页 `http://<主机>:8088/index.html#/login` 用
+管理员账号（`users.role='admin'`）登录，再打开后台页面——页面拿 `localStorage['cz_token']`
+里的主站令牌请求 `/api/admin/*`。没有令牌时只显示「去登录」，学生账号进来只拿到
+403 `ADMIN_REQUIRED`，两种情况下都看不到任何留言数据。
 
 | 能力 | 说明 |
 |---|---|
@@ -142,8 +154,8 @@ python .tools/build_single.py series-3.html pub/series-3.html
 | **置顶优秀留言** | 已通过的留言可「置顶」，前台优先展示并加盖「优秀」金印；可取消置顶 |
 | 删除留言 | 单条删除，二次确认 |
 | 清空 | 清空「已拒绝」或清空全部留言 |
-| 管理员账号 | 新增管理员、删除管理员（不能删自己、至少保留一个） |
-| 改密码 | 修改自己的登录密码 |
+| 管理员账号 | 列出 / 新建 / 删除管理员（写的是主站 `users` 表里 `role='admin'` 的账号；不能删自己、至少保留一个） |
+| 改密码 | 不走这里：在主站「我的 → 修改密码」（`POST /api/password/change`） |
 | 审计信息 | 列表展示每条留言的 IP、提交时间、审核人 |
 
 ### 置顶与「优秀」印章
@@ -160,7 +172,7 @@ python .tools/build_single.py series-3.html pub/series-3.html
 
 | 场景 | 存储位置 | 效果 |
 |---|---|---|
-| 运行 `启动留言服务.bat`（或 `node server/server.js`） | **SQLite 数据库** `server/data.db` | 留言持久保存，**所有人共享**，带审核流程 |
+| 主站服务在跑（仓库根目录 `node server/server.js`） | **SQLite 留言库** `competition-timeline/server/data.db` | 留言持久保存，**所有人共享**，带审核流程 |
 | 直接双击 `index.html` / `series-2.html`（无服务） | 浏览器 localStorage | 仅本机可见，无审核，可自助删除；按篇目分别存键 |
 | 双击 `pub/*.html`（离线单文件） | 浏览器 localStorage | 同上，脚本与样式已内联，无网络请求 |
 
@@ -168,28 +180,29 @@ python .tools/build_single.py series-3.html pub/series-3.html
 
 ### 启动服务
 
-双击 **`启动留言服务.bat`**，或命令行运行：
+留言与后台跟主站是**同一个进程**，在仓库根目录跑一条命令就够了：
 
 ```
 node server/server.js
 ```
 
-然后访问 <http://127.0.0.1:8899/>（前台，系列一）或 <http://127.0.0.1:8899/series-2>（系列二，
-即 `series-2.html`），后台为 <http://127.0.0.1:8899/admin>。`启动留言服务.bat` 做的事就是
-「检查 node → 打开默认浏览器到 `http://127.0.0.1:8899/` → 前台运行 `node server\server.js`」，
-关闭窗口即停止服务，未引入任何第三方依赖。
+然后访问 `http://127.0.0.1:8088/competition-timeline/`（专题站总览）与
+`http://127.0.0.1:8088/competition-timeline/admin.html`（后台）。零第三方依赖，`Ctrl+C` 即停。
 
-> **注意**：`server/初始管理员.txt` 只是**首次启动**时打印的明文提示（账号 `admin` + 当时随机
-> 生成的密码），登录改过密码后它并不会被更新，**可能不代表当前生产环境的密码**。
-> 该文件已不在静态白名单内（外部无法下载），但仍建议改密后删除。
+`competition-timeline/server/server.js` 是历史入口：它现在只导出 `createCommentsService`，
+`node` 它**不会监听任何端口**。启动一律用仓库根目录的 `node server/server.js`——
+不再提供、也不需要任何单独的留言服务启动脚本。
 
-可选环境变量：
+> **管理员账号从哪来**：主站启动时幂等创建 `users.username='admin'`、`role='admin'`，口令取
+> 环境变量 `DEFAULT_ADMIN_PASSWORD`（不设就是 `admin123`，满足主站 6-64 位口令规则）。**只对首次建号生效**，账号已存在就
+> 不覆盖——改过密码后重启不会被打回默认值。首次部署后请立刻在「我的 → 修改密码」改掉它。
+
+可选环境变量（都设在主站进程上）：
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `PORT` | 8899 | 监听端口 |
-| `DB_PATH` | `server/data.db` | 数据库文件位置 |
-| `ADMIN_PASSWORD` | 随机生成 | 首次启动时初始管理员密码 |
+| `COMMENTS_DB_PATH` | `competition-timeline/server/data.db` | 留言库位置（与主站库 `server/data.db` 是两个文件） |
+| `DEFAULT_ADMIN_PASSWORD` | `admin123` | 首次建 `admin` 账号时的口令（需 6-64 位）；账号已存在则不覆盖 |
 
 ### 接口
 
@@ -198,62 +211,78 @@ node server/server.js
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/comments?page=` | 只返回**该篇**「已通过」的留言（最新在前，最多 200 条）；`page` 取 `series-1` / `series-2` / `series-3`，缺省 `series-1`，其他值 `400 BAD_PAGE` |
-| POST | `/api/comments` | 发表留言 `{ name, text, page }`，进入待审核，返回 `ownerToken`；`page` 缺省 `series-1` |
+| POST | `/api/comments` | **必须登录**：带 `Authorization: Bearer <主站 token>`，未登录 `401 AUTH_REQUIRED`。请求体 `{ text, page }`，进入待审核，返回 `ownerToken`；`page` 缺省 `series-1`；署名由服务端按 `students` 名单注入，客户端传的 `name` 一律丢弃 |
+| GET | `/api/comments/mine?owner=<令牌>[,<令牌>]` | 凭归属令牌取回自己的留言（主站「消息」聚合用） |
 | DELETE | `/api/comments/:id` | 删除**自己的**留言，需带 `{ token }` 或 `X-Owner-Token` 头 |
-| GET | `/api/health` | 健康检查，返回总数与待审数 |
+| GET | `/api/health` | 主站的健康检查接口 |
 
-**管理（需登录 Cookie）**
+**管理（一律 `Authorization: Bearer <主站 token>` 且该账号 `users.role='admin'`；无令牌 401 `AUTH_REQUIRED`，非管理员 403 `ADMIN_REQUIRED`）**
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/admin/login` | 登录 `{ username, password }` |
-| POST | `/api/admin/logout` | 退出 |
-| GET | `/api/admin/me` | 当前身份 |
-| GET | `/api/admin/comments?status=&page=` | 留言列表，状态（pending / approved / rejected / all）× 篇目（all / series-1 / series-2）组合过滤，响应带 `page` 与按篇统计 `counts` |
+| GET | `/api/admin/me` | 当前身份 `{ username, nickname, role }` |
+| GET | `/api/admin/comments?status=&page=` | 留言列表，状态（pending / approved / rejected / all）× 篇目（all / series-1 / series-2 / series-3）组合过滤，响应带 `page` 与按篇统计 `counts` |
 | POST | `/api/admin/audit` | 审核 `{ ids: [], action: 'approve'｜'reject' }` |
 | POST | `/api/admin/pin` | 置顶 `{ ids: [], pinned: true｜false }`（仅已通过可置顶） |
 | DELETE | `/api/admin/comments/:id` | 删除单条 |
 | POST | `/api/admin/clear` | 清空 `{ scope: 'all'｜'pending'｜'approved'｜'rejected' }` |
-| GET / POST | `/api/admin/users` | 管理员列表 / 新增 |
-| DELETE | `/api/admin/users/:id` | 删除管理员 |
-| POST | `/api/admin/password` | 修改自己密码 `{ oldPassword, newPassword }` |
+| GET / POST | `/api/admin/users` | 管理员列表 / 新建管理员（写主站 `users`，`role='admin'`） |
+| DELETE | `/api/admin/users/:id` | 删除管理员（不能删自己、至少保留一个） |
+| GET | `/api/admin/pw-requests?status=` | 学生「忘记密码」申请列表 |
+| POST | `/api/admin/pw-requests/:id/resolve` | 批准 / 拒绝申请 `{ action: 'approve'｜'reject' }` |
+
+> `/api/admin/login`、`/api/admin/logout`、`/api/admin/password` 与 `tl_admin` Cookie 会话都已随独立服务一起删除（三条路由现在都返回 404 `NOT_FOUND`，Cookie 会话整体下线）。改密只有一条路：主站「我的 → 修改密码」，即 `POST /api/password/change`（Bearer）。
+> 主站自己那批 `x-admin-key` 接口（`/api/register`、`/api/admin/users/bulk`、
+> `/api/admin/students`、`/api/admin/password-requests`）不受影响，两套鉴权按路径划分。
 
 ### 安全措施
 
-- 密码使用 **scrypt + 随机盐** 存储，只存哈希，比对用 `timingSafeEqual`
-- 会话为随机 32 字节 token，存 **HttpOnly + SameSite=Strict Cookie**，有效期 8 小时
-- 登录失败单 IP 10 分钟最多 5 次；发表留言单 IP 10 分钟最多 20 条
+- 密码使用 **scrypt + 随机盐** 存储，只存哈希，比对用 `timingSafeEqual`（与主站同一套实现）
+- 后台身份 = 主站 **Bearer 令牌**，存在主站 `sessions` 表、有效期 8 小时；后台页自己不存密码，也没有 Cookie 会话
+- 登录走主站登录页，受主站限速（`RATE_LIMIT_LOGIN`，默认每 IP 10 次/60 秒）；发表留言单 IP 10 分钟最多 20 条
 - 写操作校验同源（Origin/Referer），跨站请求被拒
 - 留言以纯文本渲染，杜绝 XSS；静态目录做了路径穿越防护
 - **静态资源白名单**（见下节）：仓库里只有站点资源对公网可见
 
 ### 静态资源白名单
 
-静态服务**不再暴露仓库根目录**，改为显式白名单（`server/server.js` 的 `resolveStatic()`）：
+专题站**没有自己的静态服务了**：页面与资源都由主站 `server/server.js` 的嵌套白名单
+（`STATIC_NESTED`）按 `/competition-timeline/` 前缀放行：
 
 | 结果 | 路径 |
 |---|---|
-| 200 | 根目录的 `*.html`（`index.html` / `series-1.html` / `series-2.html` / `series-3.html` / `admin.html`，将来新增的系列页自动放行）、`/admin` 与 `/admin/`（映射 `admin.html`）、`/css/*`、`/js/*`、`/fonts/*`、`/assets/*`、`/favicon.*`、`/pub/*` |
-| 404 | 其余一切：`/server/**`（`server.js`、`data.db`、`data.db-wal`、`data.db-shm`、`初始管理员.txt`）、`/.tools/**`、`/.draft/**`、任何以 `.` 开头的路径段、`*.md`、`*.py`、`*.bat`、`*.db`、不存在的路径 |
+| 200 | `/competition-timeline/`（映射 `index.html`）、`index.html` / `series-1.html` / `series-2.html` / `series-3.html` / `admin.html`、`/css/*`、`/js/*`、`/fonts/*`、`/assets/*`、`/pub/*` |
+| 404 | 其余一切：`/server/**`（`server.js`、`service.js`、`data.db`、`data.db-wal`、`data.db-shm`、`初始管理员.txt`）、`/.tools/**`、`/.draft/**`、`README.md`、任何以 `.` 开头的路径段、`*.md`、`*.py`、`*.bat`、`*.db`、不存在的路径 |
 
+- 页面是**逐个登记**的（`STATIC_NESTED['competition-timeline'].files`），新增系列页必须在主站白名单里补一行，否则线上 404
+- `admin.html` 放出来的是页面骨架（无数据、无密钥），真正的边界是 `/api/admin/*` 的鉴权
 - 拒绝一律回 **404**（不是 403），不泄露文件是否存在
-- 路径穿越防护保留：URL 编码的 `..`（`%2e%2e`）、反斜杠、`%2f` 混排都在解析后按路径段拒绝
+- **不要把 `competition-timeline` 加进主站的 `STATIC_DIRS`**——那会把 `server/` 源码与数据库一起暴露
 - **`/api/` 路由先于静态匹配**，接口行为完全不受白名单影响
 
-回归自检（都在 `.draft/`，只用临时库，不碰 `server/data.db`）：
-
-```
-node .draft/whitelist-check.js       # 静态白名单断言矩阵（PORT=8906）
-node .draft/page-column/test.js      # 留言按篇分栏 接口 + 页面自证（PORT=8901）
-```
+回归自检用主站的接口测试：`node scripts/test-api.js`（其中 §12 / §13 有白名单与缓存断言）。
+注意它的 `[14] 留言反代` 一节还是旧的反代写法、尚未跟上单进程改造，详见仓库根 `AGENTS.md` 的「已知坑」。
 
 ### 查看/备份数据
 
-`server/data.db` 是标准 SQLite 文件，可直接用 DB Browser for SQLite 等工具打开，
-或复制该文件完成备份。表结构：
+留言库 `server/data.db`（可用 `COMMENTS_DB_PATH` 指到别处）是标准 SQLite 文件，可直接用
+DB Browser for SQLite 打开。**备份别只拷 `data.db`**——WAL 模式下还有 `-wal`/`-shm`，
+用仓库脚本一次拷三件套：
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/backup-db.ps1 -All
+```
+
+`-All` 一次备两个库（主站 `server/data.db` + 留言 `competition-timeline/server/data.db`），
+落到 `backup/<时间戳>/db1\`、`db2\` 并附 SHA256 清单。
+
+留言库表结构：
 
 - `comments`：id / name / text / ip / created_at / status / audited_at / audited_by / owner_hash / pinned / pinned_at / page
-- `users`：id / username / pass_hash / role / created_at / disabled
+
+> 管理员**不在**留言库里：`users`（含 `role`）在主站库 `server/data.db`。留言库早期版本
+> 留下的 `users` 行已不参与鉴权，`tools/reset-admin-password.js` 改的正是那些行——改完
+> 也登不进去，改密请走站点内的「我的 → 修改密码」。
 
 
 ## 页面结构
@@ -274,7 +303,7 @@ node .draft/page-column/test.js      # 留言按篇分栏 接口 + 页面自证�
 | 鹭岛摘金（肆） | 4 步：时间地点 → 赛场规模 → 现场表现 → 比赛结果 |
 | 赛后复盘（伍） | 3 步：专业能力 → 方法与素养 → 成长意义 |
 | 赛场图集 | 5 张独立照片错落堆叠（小角度旋转、前后分层、柔和投影），悬停/键盘聚焦时扶正放大；点击（或回车/空格）打开灯箱放大查看，FLIP 从原位展开、带卡片倾角回收；查看期间该卡片临时升到最前（落位不被遮挡），收缩为纯位移（无淡入淡出、无回弹），落位同一帧交还原层次；无关闭按钮，点空白处或 Esc 收回 |
-| 留言区 | 昵称 + 留言输入、字数提示、留言列表、逐条删除 |
+| 留言区 | 留言输入（无需昵称）、字数提示、留言列表（署名显示班级姓名）、逐条删除 |
 
 ### 系列报道（三）「灯火长明 · 百次调试」（`series-3.html`）
 
